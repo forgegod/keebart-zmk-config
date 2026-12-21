@@ -67,6 +67,11 @@ config SHARP_MIP_ART_DURATION_MS
     range 300 600000
     default 9600
 
+config SHARP_MIP_RUNTIME_ART_SWITCH
+    bool "Enable opt-in &sharp_mip_art_next runtime static artwork switcher"
+    depends on ZMK_DISPLAY && SHARP_MIP_WIDGET_STATUS && !SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
+    default n
+
 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 
 config SHARP_MIP_WIDGET_STATUS

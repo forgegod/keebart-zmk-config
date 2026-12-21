@@ -3,6 +3,7 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_SHARP_MIP_WIDGET_STATUS)
   zephyr_library_sources(custom_status_screen.c)
   zephyr_library_sources(widgets/bolt.c)
   zephyr_library_sources(widgets/util.c)
+  zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH src/sharp_mip_behavior.c)
 
   if(NOT CONFIG_ZMK_SPLIT OR CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
     zephyr_library_sources(widgets/status.c)

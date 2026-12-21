@@ -1,0 +1,13 @@
+/*
+ * Opt-in runtime peripheral artwork switcher behavior for sharp_mip.
+ * Include this file in a keymap when CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH=y.
+ */
+
+/ {
+    behaviors {
+        sharp_mip_art_next: art_next {
+            compatible = "zmk,behavior-sharp-mip-art-next";
+            #binding-cells = <0>;
+        };
+    };
+};

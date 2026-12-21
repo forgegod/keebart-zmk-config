@@ -1,0 +1,8 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: Cycle peripheral Sharp MIP artwork to the next compiled static image.
+
+compatible: "zmk,behavior-sharp-mip-art-next"
+
+include: zero_param.yaml

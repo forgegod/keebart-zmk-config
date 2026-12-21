@@ -5,6 +5,7 @@
  *
  */
 
+#include <errno.h>
 #include <zephyr/kernel.h>
 
 #define SHARP_MIP_PRESET_ANIMATED IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP)
@@ -143,6 +144,37 @@ int art_pos = 0;
 int top_pos = 92;
 #endif
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH) && !SHARP_MIP_PRESET_ANIMATED
+static const lv_img_dsc_t *const sharp_mip_switch_pool[] = {
+    &balloon,
+    &mountain,
+};
+
+static void sharp_mip_art_next_work_cb(struct k_work *work) {
+    ARG_UNUSED(work);
+    struct zmk_widget_status *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+        if (widget->art == NULL) {
+            continue;
+        }
+        widget->art_index = (uint8_t)((widget->art_index + 1U) % ARRAY_SIZE(sharp_mip_switch_pool));
+        lv_img_set_src(widget->art, sharp_mip_switch_pool[widget->art_index]);
+    }
+}
+
+K_WORK_DEFINE(sharp_mip_art_next_work, sharp_mip_art_next_work_cb);
+
+int sharp_mip_peripheral_art_next(void) {
+    if (!zmk_display_is_initialized()) {
+        return 0;
+    }
+    k_work_submit_to_queue(zmk_display_work_q(), &sharp_mip_art_next_work);
+    return 0;
+}
+#elif IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+int sharp_mip_peripheral_art_next(void) { return -ENOTSUP; }
+#endif
+
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
     lv_obj_set_size(widget->obj, 160, 68);
@@ -153,9 +185,17 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 #if IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN)
     lv_obj_t *art = lv_img_create(widget->obj);
     lv_img_set_src(art, &mountain);
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+    widget->art = art;
+    widget->art_index = 1U;
+#endif
 #elif IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON)
     lv_obj_t *art = lv_img_create(widget->obj);
     lv_img_set_src(art, &balloon);
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+    widget->art = art;
+    widget->art_index = 0U;
+#endif
 #elif SHARP_MIP_PRESET_ANIMATED
     lv_obj_t *art = lv_animimg_create(widget->obj);
     lv_animimg_set_src(art, sharp_mip_art_frames, ARRAY_SIZE(sharp_mip_art_frames));
@@ -163,12 +203,17 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_animimg_set_repeat_count(art, LV_ANIM_REPEAT_INFINITE);
     lv_animimg_start(art);
 #else
-    static const lv_img_dsc_t *art_pool[] = {
+    static const lv_img_dsc_t *const art_pool[] = {
         &balloon,
         &mountain,
     };
+    uint8_t boot_idx = (uint8_t)(sys_rand32_get() % ARRAY_SIZE(art_pool));
     lv_obj_t *art = lv_img_create(widget->obj);
-    lv_img_set_src(art, art_pool[sys_rand32_get() % ARRAY_SIZE(art_pool)]);
+    lv_img_set_src(art, art_pool[boot_idx]);
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+    widget->art = art;
+    widget->art_index = boot_idx;
+#endif
 #endif
     lv_obj_align(art, LV_ALIGN_TOP_LEFT, art_pos, 0);
 
