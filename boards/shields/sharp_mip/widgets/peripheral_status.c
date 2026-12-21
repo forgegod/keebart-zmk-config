@@ -6,7 +6,17 @@
  */
 
 #include <zephyr/kernel.h>
+
+#define SHARP_MIP_PRESET_ANIMATED                                                                  \
+    (IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP) ||                                    \
+     IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_HAMMERBEAM_SLIDESHOW))
+#define SHARP_MIP_PRESET_RANDOM_BOOT                                                               \
+    (!IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN) &&                                      \
+     !IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON) && !SHARP_MIP_PRESET_ANIMATED)
+
+#if SHARP_MIP_PRESET_RANDOM_BOOT
 #include <zephyr/random/random.h>
+#endif
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -25,6 +35,17 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 LV_IMG_DECLARE(balloon);
 LV_IMG_DECLARE(mountain);
+
+#if SHARP_MIP_PRESET_ANIMATED
+/*
+ * Cleared MIT baseline frames. Replace with audited frame sets generated via
+ * scripts/convert_display_art.py once artwork provenance is cleared.
+ */
+static const lv_img_dsc_t *sharp_mip_art_frames[] = {
+    &balloon,
+    &mountain,
+};
+#endif
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
@@ -122,9 +143,27 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_obj_align(top, LV_ALIGN_TOP_LEFT, top_pos, 0);
     lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN)
     lv_obj_t *art = lv_img_create(widget->obj);
-    bool random = sys_rand32_get() & 1;
-    lv_img_set_src(art, random ? &balloon : &mountain);
+    lv_img_set_src(art, &mountain);
+#elif IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON)
+    lv_obj_t *art = lv_img_create(widget->obj);
+    lv_img_set_src(art, &balloon);
+#elif SHARP_MIP_PRESET_ANIMATED
+    lv_obj_t *art = lv_animimg_create(widget->obj);
+    lv_animimg_set_src(art, (const void **)sharp_mip_art_frames,
+                       ARRAY_SIZE(sharp_mip_art_frames));
+    lv_animimg_set_duration(art, CONFIG_SHARP_MIP_ART_DURATION_MS);
+    lv_animimg_set_repeat_count(art, LV_ANIM_REPEAT_INFINITE);
+    lv_animimg_start(art);
+#else
+    static const lv_img_dsc_t *art_pool[] = {
+        &balloon,
+        &mountain,
+    };
+    lv_obj_t *art = lv_img_create(widget->obj);
+    lv_img_set_src(art, art_pool[sys_rand32_get() % ARRAY_SIZE(art_pool)]);
+#endif
     lv_obj_align(art, LV_ALIGN_TOP_LEFT, art_pos, 0);
 
     sys_slist_append(&widgets, &widget->node);

@@ -42,6 +42,38 @@ config SHARP_MIP_WIDGET_INVERTED
 config SHARP_MIP_ROTATE_180
     bool "Rotate Sharp MIP display 180 degrees"
 
+choice SHARP_MIP_DISPLAY_PRESET
+    prompt "Sharp MIP peripheral display preset"
+    default SHARP_MIP_DISPLAY_PRESET_RANDOM_BOOT
+
+config SHARP_MIP_DISPLAY_PRESET_RANDOM_BOOT
+    bool "Random balloon or mountain on boot"
+
+config SHARP_MIP_DISPLAY_PRESET_MOUNTAIN
+    bool "Static mountain artwork"
+
+config SHARP_MIP_DISPLAY_PRESET_BALLOON
+    bool "Static balloon artwork"
+
+config SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
+    bool "Animated loop (lv_animimg)"
+    select LV_USE_ANIMATION
+    select LV_USE_ANIMIMG
+
+config SHARP_MIP_DISPLAY_PRESET_HAMMERBEAM_SLIDESHOW
+    bool "Slideshow (lv_animimg)"
+    select LV_USE_ANIMATION
+    select LV_USE_ANIMIMG
+
+endchoice
+
+config SHARP_MIP_ART_DURATION_MS
+    int "Sharp MIP animation/slideshow total duration (ms)"
+    range 300 600000
+    default 4800 if SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
+    default 300000 if SHARP_MIP_DISPLAY_PRESET_HAMMERBEAM_SLIDESHOW
+    default 4800
+
 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 
 config SHARP_MIP_WIDGET_STATUS
