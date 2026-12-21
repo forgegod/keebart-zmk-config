@@ -18,6 +18,6 @@ manifest:
     - name: zmk-unicode
       remote: forgegod
       repo-path: urob-zmk-unicode
-      revision: 08af43a5aa4838319046c1f2aa0d6efdf6c975d1
+      revision: f03f730c03d54a2f2fb16c108311baa0ba33513a # v0.3.0-metadata.1
   self:
     path: config
