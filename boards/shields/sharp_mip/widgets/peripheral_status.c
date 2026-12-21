@@ -36,11 +36,26 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 LV_IMG_DECLARE(balloon);
 LV_IMG_DECLARE(mountain);
 
-#if SHARP_MIP_PRESET_ANIMATED
-/*
- * Cleared MIT baseline frames. Replace with audited frame sets generated via
- * scripts/convert_display_art.py once artwork provenance is cleared.
- */
+#if IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP)
+LV_IMG_DECLARE(corro01);
+LV_IMG_DECLARE(corro02);
+LV_IMG_DECLARE(corro03);
+LV_IMG_DECLARE(corro04);
+LV_IMG_DECLARE(corro05);
+LV_IMG_DECLARE(corro06);
+LV_IMG_DECLARE(corro07);
+LV_IMG_DECLARE(corro08);
+LV_IMG_DECLARE(corro09);
+LV_IMG_DECLARE(corro10);
+LV_IMG_DECLARE(corro11);
+LV_IMG_DECLARE(corro12);
+
+static const lv_img_dsc_t *sharp_mip_art_frames[] = {
+    &corro01, &corro02, &corro03, &corro04, &corro05, &corro06,
+    &corro07, &corro08, &corro09, &corro10, &corro11, &corro12,
+};
+#elif SHARP_MIP_PRESET_ANIMATED
+/* Placeholder frames until slideshow artwork redistribution is cleared directly. */
 static const lv_img_dsc_t *sharp_mip_art_frames[] = {
     &balloon,
     &mountain,

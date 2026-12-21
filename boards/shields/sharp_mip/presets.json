@@ -116,8 +116,8 @@
       "requiresLvgl": 8,
       "license": {
         "code": "MIT",
-        "artwork": "audit-required-before-copy",
-        "cleared": false
+        "artwork": "MIT (SPDX-License-Identifier: MIT; Copyright 2023 Collin Hodge / 2024 GPeye)",
+        "cleared": true
       }
     },
     {
@@ -137,7 +137,7 @@
       "requiresLvgl": 8,
       "license": {
         "code": "MIT",
-        "artwork": "audit-required-before-copy",
+        "artwork": "consent-granted-to-upstream-author-only (use west module)",
         "cleared": false
       }
     },
