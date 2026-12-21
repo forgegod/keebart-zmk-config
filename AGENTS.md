@@ -93,6 +93,6 @@ This repository is the Keebart ZMK user config. It owns board definitions, keyma
 | `docs/AGENTS.md` | Architecture, decisions, capabilities, and change records. |
 | `config/AGENTS.md` | West manifest, keymaps, and conf files. |
 | `.github/AGENTS.md` | Firmware build and record-check workflows. |
-| `scripts/AGENTS.md` | Dependency-free record validator. |
+| `scripts/AGENTS.md` | Dependency-free record validator and display art converter. |
 
-Root owns `boards/`, `build.yaml`, and `Readme.md`.
+Root owns `boards/`, `build.yaml`, `assets/`, `THIRD_PARTY_NOTICES.md`, and `Readme.md`.

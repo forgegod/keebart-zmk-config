@@ -57,22 +57,15 @@ config SHARP_MIP_DISPLAY_PRESET_BALLOON
 
 config SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
     bool "Animated loop (lv_animimg)"
-    select LV_USE_ANIMATION
-    select LV_USE_ANIMIMG
-
-config SHARP_MIP_DISPLAY_PRESET_HAMMERBEAM_SLIDESHOW
-    bool "Slideshow (lv_animimg)"
-    select LV_USE_ANIMATION
-    select LV_USE_ANIMIMG
+    select LV_USE_ANIMIMG if SHARP_MIP_WIDGET_STATUS && ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
 
 endchoice
 
 config SHARP_MIP_ART_DURATION_MS
-    int "Sharp MIP animation/slideshow total duration (ms)"
+    int "Sharp MIP animation total duration (ms)"
+    depends on SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
     range 300 600000
-    default 4800 if SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
-    default 300000 if SHARP_MIP_DISPLAY_PRESET_HAMMERBEAM_SLIDESHOW
-    default 4800
+    default 9600
 
 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 

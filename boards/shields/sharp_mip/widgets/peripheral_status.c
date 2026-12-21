@@ -7,9 +7,7 @@
 
 #include <zephyr/kernel.h>
 
-#define SHARP_MIP_PRESET_ANIMATED                                                                  \
-    (IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP) ||                                    \
-     IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_HAMMERBEAM_SLIDESHOW))
+#define SHARP_MIP_PRESET_ANIMATED IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP)
 #define SHARP_MIP_PRESET_RANDOM_BOOT                                                               \
     (!IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN) &&                                      \
      !IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON) && !SHARP_MIP_PRESET_ANIMATED)
@@ -50,15 +48,9 @@ LV_IMG_DECLARE(corro10);
 LV_IMG_DECLARE(corro11);
 LV_IMG_DECLARE(corro12);
 
-static const lv_img_dsc_t *sharp_mip_art_frames[] = {
+static const void *sharp_mip_art_frames[] = {
     &corro01, &corro02, &corro03, &corro04, &corro05, &corro06,
     &corro07, &corro08, &corro09, &corro10, &corro11, &corro12,
-};
-#elif SHARP_MIP_PRESET_ANIMATED
-/* Placeholder frames until slideshow artwork redistribution is cleared directly. */
-static const lv_img_dsc_t *sharp_mip_art_frames[] = {
-    &balloon,
-    &mountain,
 };
 #endif
 
@@ -166,8 +158,7 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_img_set_src(art, &balloon);
 #elif SHARP_MIP_PRESET_ANIMATED
     lv_obj_t *art = lv_animimg_create(widget->obj);
-    lv_animimg_set_src(art, (const void **)sharp_mip_art_frames,
-                       ARRAY_SIZE(sharp_mip_art_frames));
+    lv_animimg_set_src(art, sharp_mip_art_frames, ARRAY_SIZE(sharp_mip_art_frames));
     lv_animimg_set_duration(art, CONFIG_SHARP_MIP_ART_DURATION_MS);
     lv_animimg_set_repeat_count(art, LV_ANIM_REPEAT_INFINITE);
     lv_animimg_start(art);

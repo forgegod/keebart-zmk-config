@@ -6,7 +6,7 @@ Dependency-free checks for CAP and CHG structure.
 
 ## Ownership
 
-`check-product-records.mjs`.
+`check-product-records.mjs`, `convert_display_art.py`.
 
 ## Local Contracts
 

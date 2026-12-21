@@ -6,7 +6,7 @@ Architecture, decisions, current config behavior, and change progress.
 
 ## Ownership
 
-`architecture.md`, `design-decisions.md`, `product/`, and `changes/`.
+`architecture.md`, `design-decisions.md`, `display-combinations.md`, `product/`, and `changes/`.
 
 ## Local Contracts
 

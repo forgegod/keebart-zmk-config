@@ -136,6 +136,10 @@ def read_png_stdlib(data: bytes) -> GrayImage:
 
     if width is None or height is None or bit_depth is None or color_type is None:
         raise ValueError("Missing IHDR chunk in PNG")
+    if width <= 0 or height <= 0:
+        raise ValueError(f"Invalid PNG dimensions: {width}x{height}")
+    if width > 4096 or height > 4096:
+        raise ValueError(f"PNG dimensions exceed safety cap (4096x4096): {width}x{height}")
     if bit_depth != 8:
         raise ValueError(
             f"Pure-stdlib PNG reader supports only 8-bit depth (got {bit_depth}-bit); install Pillow"
@@ -151,9 +155,10 @@ def read_png_stdlib(data: bytes) -> GrayImage:
     bpp = channels_map[color_type]
     stride = width * bpp
 
-    raw = zlib.decompress(b"".join(idat_parts))
     expected_len = height * (stride + 1)
-    if len(raw) != expected_len:
+    decomp = zlib.decompressobj()
+    raw = decomp.decompress(b"".join(idat_parts), max_length=expected_len + 1)
+    if decomp.unconsumed_tail or not decomp.eof or len(raw) != expected_len:
         raise ValueError(f"Unexpected decompressed PNG size: {len(raw)} != {expected_len}")
 
     decoded_rows: List[bytearray] = []
@@ -273,6 +278,10 @@ def _read_pbm_stdlib(data: bytes) -> GrayImage:
         raise ValueError(f"Unsupported PBM magic: {magic!r}")
     width = int(next_token())
     height = int(next_token())
+    if width <= 0 or height <= 0:
+        raise ValueError(f"Invalid PBM dimensions: {width}x{height}")
+    if width > 4096 or height > 4096:
+        raise ValueError(f"PBM dimensions exceed safety cap (4096x4096): {width}x{height}")
 
     pixels: List[int] = []
     if magic == b"P1":
@@ -289,7 +298,9 @@ def _read_pbm_stdlib(data: bytes) -> GrayImage:
                     raise ValueError(f"Invalid P1 PBM digit: {chr(ch)!r}")
         pixels = pixels[: width * height]
     else:
-        # Exactly one whitespace character separates header from binary raster
+        # Reject comments after height or skip exactly one whitespace byte before raster data.
+        if idx < n and data[idx] == ord("#"):
+            raise ValueError("Comments after height are not supported in binary P4 PBM")
         if idx < n and data[idx] in b" \t\r\n":
             idx += 1
         row_bytes = (width + 7) // 8
@@ -317,6 +328,11 @@ def load_image(path: Path, use_pil: bool = True) -> GrayImage:
     if use_pil and HAS_PIL:
         assert _PILImage is not None
         with _PILImage.open(path) as img:
+            w, h = img.size
+            if w <= 0 or h <= 0:
+                raise ValueError(f"Invalid image dimensions: {w}x{h}")
+            if w > 4096 or h > 4096:
+                raise ValueError(f"Image dimensions exceed safety cap (4096x4096): {w}x{h}")
             rgba = img.convert("RGBA")
             bg = _PILImage.new("RGBA", rgba.size, (255, 255, 255, 255))
             composited = _PILImage.alpha_composite(bg, rgba).convert("L")
@@ -364,7 +380,7 @@ def binarize_portrait(
     invert: bool = False,
     use_pil: bool = True,
 ) -> List[List[int]]:
-    """Convert 68x140 GrayImage into 140x68 [py][px] 1-bit grid (0=black, 1=white)."""
+    """Convert 68x140 GrayImage into 68x140 [py][px] 1-bit grid (0=black, 1=white)."""
     if img.width != PORTRAIT_W or img.height != PORTRAIT_H:
         raise ValueError(
             f"Expected portrait {PORTRAIT_W}x{PORTRAIT_H}, got {img.width}x{img.height}"
@@ -406,7 +422,7 @@ def pack_physical_rows(grid_140x68: Sequence[Sequence[int]]) -> bytes:
 
 
 def unpack_physical_rows(data: bytes) -> List[List[int]]:
-    """Unpack 1224 bytes back into a 68x140 [y][x] physical 1-bit grid."""
+    """Unpack 1224 bytes back into a 140x68 [y][x] physical 1-bit grid."""
     if len(data) != PIXEL_BYTES:
         raise ValueError(f"Expected {PIXEL_BYTES} pixel bytes, got {len(data)}")
 
@@ -425,7 +441,7 @@ def portrait_to_frame(
 
     Matches boards/shields/sharp_mip/widgets/art.c:
     - Normal (#else):                      N[y][x] = P[139 - x][y]
-    - Rotated (#ifdef SHARP_MIP_ROTATE_180): R[y][x] = N[67 - y][139 - x] = P[x][67 - y]
+    - Rotated (#ifdef CONFIG_SHARP_MIP_ROTATE_180): R[y][x] = N[67 - y][139 - x] = P[x][67 - y]
     """
     normal = [[portrait[PHYS_W - 1 - x][y] for x in range(PHYS_W)] for y in range(PHYS_H)]
     rotated = [[normal[PHYS_H - 1 - y][PHYS_W - 1 - x] for x in range(PHYS_W)] for y in range(PHYS_H)]
@@ -492,11 +508,18 @@ def render_c_source(
     frames: Sequence[ConvertedFrame],
     dither: str,
     threshold: int,
+    license_id: Optional[str] = None,
+    copyright_notice: Optional[str] = None,
 ) -> str:
     """Render LVGL 8 C source matching boards/shields/sharp_mip/widgets/art.c."""
     _validate_c_identifier(symbol)
     if not frames:
         raise ValueError("At least one frame is required")
+    if len(frames) > 127:
+        raise ValueError(f"LVGL 8 lv_animimg supports at most 127 frames (got {len(frames)})")
+
+    license_line = f" * SPDX-License-Identifier: {license_id}\n" if license_id else " * SPDX-License-Identifier: UNLICENSED-REVIEW-REQUIRED\n"
+    copyright_line = f" * Copyright: {copyright_notice}\n" if copyright_notice else ""
 
     header = (
         "/*\n"
@@ -506,7 +529,8 @@ def render_c_source(
         f" * Stride: {ROW_STRIDE} B/row | Data size: {FRAME_DATA_SIZE} B/frame "
         f"(8 B palette + {PIXEL_BYTES} B pixels)\n"
         f" * Binarization: {dither} (threshold={threshold})\n"
-        " * SPDX-License-Identifier: MIT\n"
+        f"{copyright_line}"
+        f"{license_line}"
         " *\n"
         " */\n"
         "\n"
@@ -531,7 +555,7 @@ def render_c_source(
 
     refs = "\n".join(f"    &{fsym}," for fsym in frame_syms)
     parts.append(
-        f"const lv_img_dsc_t *const {symbol}_frames[] = {{\n"
+        f"const void *{symbol}_frames[] = {{\n"
         f"{refs}\n"
         f"}};\n"
         f"\n"
@@ -825,7 +849,7 @@ def run_self_test() -> int:
         multi_src = multi_out.read_text(encoding="utf-8")
         assert multi_src.count(".data_size = 1232,") == 2
         assert "const uint8_t anim_frame_count = 2;" in multi_src
-        assert "const lv_img_dsc_t *const anim_frames[] =" in multi_src
+        assert "const void *anim_frames[] =" in multi_src
 
         # 7. Verify strict size validation rejects non-68x140 without --resize
         bad_png = tmp_path / "bad_size.png"
@@ -899,6 +923,18 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Run built-in verification using a synthetic 68x140 PNG in memory",
     )
+    parser.add_argument(
+        "--license",
+        dest="license_id",
+        default=None,
+        help="SPDX license identifier to stamp in generated C output",
+    )
+    parser.add_argument(
+        "--copyright",
+        dest="copyright_notice",
+        default=None,
+        help="Copyright attribution line to stamp in generated C output",
+    )
     return parser
 
 
@@ -915,42 +951,47 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not (0 <= args.threshold <= 255):
         parser.error("--threshold must be between 0 and 255")
 
-    frames = convert_paths(
-        symbol=args.name,
-        frame_paths=args.frames,
-        dither=args.dither,
-        threshold=args.threshold,
-        invert=args.invert,
-        resize=args.resize,
-        use_pil=not args.no_pil,
-    )
-
-    if args.report:
-        print(format_report(args.name, frames))
-        return 0
-
-    if not args.out and not args.preview:
-        parser.error("Specify --out, --preview, or --report")
-
-    if args.out:
-        c_src = render_c_source(
+    try:
+        frames = convert_paths(
             symbol=args.name,
-            frames=frames,
+            frame_paths=args.frames,
             dither=args.dither,
             threshold=args.threshold,
+            invert=args.invert,
+            resize=args.resize,
+            use_pil=not args.no_pil,
         )
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(c_src, encoding="utf-8")
-        print(f"Wrote {args.out} ({len(frames)} frame(s), {len(frames) * FRAME_DATA_SIZE} B data)")
 
-    if args.preview:
-        written = write_previews(
-            symbol=args.name,
-            frames=frames,
-            preview_dir=args.preview,
-            preview_format=args.preview_format,
-        )
-        print(f"Wrote {len(written)} preview file(s) to {args.preview}")
+        if args.report:
+            print(format_report(args.name, frames))
+            return 0
+
+        if not args.out and not args.preview:
+            parser.error("Specify --out, --preview, or --report")
+
+        if args.out:
+            c_src = render_c_source(
+                symbol=args.name,
+                frames=frames,
+                dither=args.dither,
+                threshold=args.threshold,
+                license_id=args.license_id,
+                copyright_notice=args.copyright_notice,
+            )
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(c_src, encoding="utf-8")
+            print(f"Wrote {args.out} ({len(frames)} frame(s), {len(frames) * FRAME_DATA_SIZE} B data)")
+
+        if args.preview:
+            written = write_previews(
+                symbol=args.name,
+                frames=frames,
+                preview_dir=args.preview,
+                preview_format=args.preview_format,
+            )
+            print(f"Wrote {len(written)} preview file(s) to {args.preview}")
+    except (ValueError, OSError, zlib.error, RuntimeError) as exc:
+        parser.error(str(exc))
 
     return 0
 

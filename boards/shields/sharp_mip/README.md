@@ -23,3 +23,18 @@ You can rotate the custom widget by 180 degrees. To do so, add the following ite
 ```
 CONFIG_SHARP_MIP_ROTATE_180=y
 ```
+
+## Peripheral display presets
+
+Select a single peripheral preset in your `.conf` file (defaults to random boot between `balloon` and `mountain`):
+
+```
+CONFIG_SHARP_MIP_DISPLAY_PRESET_RANDOM_BOOT=y
+# or:
+CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN=y
+CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON=y
+CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP=y
+CONFIG_SHARP_MIP_ART_DURATION_MS=9600
+```
+
+See [docs/display-combinations.md](../../../docs/display-combinations.md) and [presets.json](presets.json) for licensing, flash footprint, and upstream attribution details.

@@ -7,9 +7,9 @@ Audit record and baseline guide for `boards/shields/sharp_mip/` display presets,
 The checked-out shield at `boards/shields/sharp_mip/` drives a 160x68 Sharp Memory-in-Pixel (`sharp,ls0xx`) panel in portrait orientation on ZMK `v0.3` with LVGL 8 (`LV_COLOR_DEPTH_1`, 1-bit indexed bitmaps via `LV_IMG_CF_INDEXED_1BIT`):
 
 - **Existing artwork:** `balloon` and `mountain` in `boards/shields/sharp_mip/widgets/art.c`, each `140x68` pixels (`data_size = 1232` bytes per image, `2464` bytes combined).
-- **Current selection behavior:** `boards/shields/sharp_mip/widgets/peripheral_status.c` picks randomly between `&balloon` and `&mountain` on boot using `sys_rand32_get() & 1`.
-- **Existing Kconfig options:** `CONFIG_SHARP_MIP_WIDGET_STATUS`, `CONFIG_SHARP_MIP_WIDGET_INVERTED`, and `CONFIG_SHARP_MIP_ROTATE_180` in `boards/shields/sharp_mip/Kconfig.defconfig`.
-- **Planned manifest Kconfig options:** `CONFIG_SHARP_MIP_ART_DURATION_MS` and per-preset symbols listed in `boards/shields/sharp_mip/presets.json` are declarative targets for future implementation and are not yet wired into `Kconfig.defconfig`.
+- **Current selection behavior:** `boards/shields/sharp_mip/widgets/peripheral_status.c` supports Kconfig-selected presets (`RANDOM_BOOT` default using `art_pool[sys_rand32_get() % ARRAY_SIZE(art_pool)]`, `MOUNTAIN`, `BALLOON`, and `URCHIN_LOOP` via `lv_animimg`).
+- **Wired Kconfig options:** `CONFIG_SHARP_MIP_WIDGET_STATUS`, `CONFIG_SHARP_MIP_WIDGET_INVERTED`, `CONFIG_SHARP_MIP_ROTATE_180`, `CONFIG_SHARP_MIP_DISPLAY_PRESET_{RANDOM_BOOT,MOUNTAIN,BALLOON,URCHIN_LOOP}`, and `CONFIG_SHARP_MIP_ART_DURATION_MS` (depends on `URCHIN_LOOP`, range `300..600000`, default `9600` ms) in `boards/shields/sharp_mip/Kconfig.defconfig`.
+- **Unimplemented manifest candidates (`implemented: false`):** `slideshow_hammerbeam` (`cleared: false`, personal consent to GPeye only; not in Kconfig choice) and `central_bongo_cat` (deferred; `CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT` not yet defined in Kconfig).
 - **Machine-readable manifest:** [presets.json](../boards/shields/sharp_mip/presets.json) (`schemaVersion: 1`).
 
 ## Forgegod Fork License Audit (15 Forks)
@@ -18,8 +18,8 @@ All HEAD commit SHAs, default branches, and root license files below were inspec
 
 | Fork | Default branch | HEAD commit SHA | Root LICENSE | Copyright notice (root LICENSE) | Reuse policy and audit notes |
 | --- | --- | --- | --- | --- | --- |
-| `forgegod/GPeye-urchin-peripheral-animation` | `main` | `8b79464acfa8bb4c668e53049ad28b57889f2fe1` | MIT | `Copyright (c) 2024 GPeye` | Code MIT-licensed. Candidate for `anim_urchin_loop`; audit artwork separately before copying frames. |
-| `forgegod/GPeye-hammerbeam-slideshow` | `main` | `9c16436efa4c87d19e2e4558927969c7ddd5851d` | MIT | `Copyright (c) 2024 GPeye` | Code MIT-licensed. Candidate for `slideshow_hammerbeam`; audit artwork separately and watch flash budget (~36,960 B). |
+| `forgegod/GPeye-urchin-peripheral-animation` | `main` | `8b79464acfa8bb4c668e53049ad28b57889f2fe1` | MIT | `Copyright (c) 2024 GPeye` | Code and frames MIT-licensed (root `LICENSE`). **Cleared & integrated** as `anim_urchin_loop` (`corro01`–`corro12`); full MIT text in `THIRD_PARTY_NOTICES.md`. |
+| `forgegod/GPeye-hammerbeam-slideshow` | `main` | `9c16436efa4c87d19e2e4558927969c7ddd5851d` | MIT | `Copyright (c) 2024 GPeye` | Code MIT-licensed. **Not copied** (`cleared: false`, `implemented: false`): upstream README states Hammerbeam granted consent to GPeye personally rather than a general redistribution license; flash budget ~36,960 B. |
 | `forgegod/M165437-nice-view-gem` | `main` | `0a50fe209d929c916c5664c6affd0f4977c6b012` | MIT | `Copyright (c) 2024 Michael Schmidt-Voigt` | Code MIT-licensed. Retain copyright/license notice if adapting code; audit bundled imagery separately. |
 | `forgegod/YousefHadder-corne-zmk` | `master` | `68260d09a3b4bc00299302fc0ca411d1c6193e90` | **None** (404) | — | **Reference only — do NOT copy verbatim.** No root `LICENSE` file present (root contains `.github`, `.gitignore`, `README.md`, `assets`, `boards`, `build.yaml`, `config`, `keymap.md`, `scripts`, `tests`, `zephyr`). |
 | `forgegod/dsifry-nice-view-mod` | `main` | `5f328cce749b2760cb61dcac30db29432685af69` | MIT | `Copyright (c) 2024 GPeye` | Code MIT-licensed. LVGL 8 68x40 Bongo Cat sprites candidate for `central_bongo_cat`; audit sprite provenance/artwork separately before copying. |
@@ -36,7 +36,7 @@ All HEAD commit SHAs, default branches, and root license files below were inspec
 
 ## Policy Summary
 
-- **Baseline cleared (`cleared: true`):** Only existing repository assets (`balloon` and `mountain` in `boards/shields/sharp_mip/widgets/art.c`, MIT © 2023 Collin Hodge / The ZMK Contributors).
+- **Cleared (`cleared: true`):** Existing repository assets (`balloon` and `mountain` in `boards/shields/sharp_mip/widgets/art.c`, MIT © 2023 Collin Hodge / The ZMK Contributors) plus `anim_urchin_loop` (`corro01`–`corro12` in `boards/shields/sharp_mip/widgets/art_urchin.c`, MIT per root `LICENSE` of `GPeye-urchin-peripheral-animation`; full text in `THIRD_PARTY_NOTICES.md`).
 - **MIT forks with artwork pending audit (`cleared: false`):** Code reuse requires preserving upstream MIT license headers, while bitmap frames, sprites, and fonts require an explicit provenance check before copying into this repository.
 - **No root LICENSE (`YousefHadder-corne-zmk`, `whoop-t-nice-shield-collection`, `zzeneg-zmk-nice-view-hid`):** Treat strictly as reference/index material; do not copy code or assets verbatim.
 - **Third-party IP (`GPeye-mario-peripheral-animation`, `Ziembski-nice-view-press-start`):** Never ship copyrighted game sprites. Use only the animation/timer code pattern from `GPeye-mario-peripheral-animation`, and clear sprite and font licenses separately for `Ziembski-nice-view-press-start`.
@@ -55,7 +55,7 @@ All HEAD commit SHAs, default branches, and root license files below were inspec
 
 ## Artwork clearance status (2026-12-21)
 
-- **`anim_urchin_loop` (`corro01`–`corro12`):** **Cleared & integrated** in `boards/shields/sharp_mip/widgets/art_urchin.c` (compiled only via `zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP ...)`). Source header in `forgegod/GPeye-urchin-peripheral-animation` (`8b79464acfa8bb4c668e53049ad28b57889f2fe1`) carries `SPDX-License-Identifier: MIT` (`Copyright (c) 2023 Collin Hodge`, `Copyright (c) 2023 The ZMK Contributors`, `Copyright (c) 2024 GPeye`). 12 × 1232 B = 14,784 B.
+- **`anim_urchin_loop` (`corro01`–`corro12`):** **Cleared & integrated** in `boards/shields/sharp_mip/widgets/art_urchin.c` (compiled only via `zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP ...)`). Source file header in `forgegod/GPeye-urchin-peripheral-animation` (`8b79464acfa8bb4c668e53049ad28b57889f2fe1`) carries `SPDX-License-Identifier: MIT` (`Copyright (c) 2023 Collin Hodge`, `Copyright (c) 2023 The ZMK Contributors`), and the repo root `LICENSE` grants MIT under `Copyright (c) 2024 GPeye` (full MIT text preserved in `THIRD_PARTY_NOTICES.md`). 12 × 1232 B = 14,784 B. Default total animation duration: `9600` ms (`CONFIG_SHARP_MIP_ART_DURATION_MS`).
 - **`slideshow_hammerbeam` (30 slides):** **Not copied directly** (`cleared: false`). Upstream README states Hammerbeam granted consent to GPeye personally rather than a general open redistribution license; use the forked west module `forgegod/GPeye-hammerbeam-slideshow` directly or obtain explicit redistribution clearance before copying.
 - **`central_bongo_cat` (`bongocatart.c`):** Root MIT `LICENSE` verified on `forgegod/dsifry-nice-view-mod` (`5f328cce749b2760cb61dcac30db29432685af69`); central-side `status.c` integration is deferred to a separate slice.
 

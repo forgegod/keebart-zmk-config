@@ -6,6 +6,7 @@
  * Copyright (c) 2023 The ZMK Contributors
  * Copyright (c) 2024 GPeye
  * SPDX-License-Identifier: MIT
+ * Full license text: see THIRD_PARTY_NOTICES.md at the repository root.
  */
 
 #include <lvgl.h>
