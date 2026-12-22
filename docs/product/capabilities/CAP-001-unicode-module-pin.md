@@ -5,7 +5,7 @@
 
 ## Behaviour
 
-- `config/west.yml` imports project `zmk-unicode` from remote `forgegod`, repo-path `urob-zmk-unicode`, at revision `08af43a5aa4838319046c1f2aa0d6efdf6c975d1`, and ZMK from `zmkfirmware` at `v0.3`.
+- `config/west.yml` imports project `zmk-unicode` from remote `forgegod`, repo-path `urob-zmk-unicode`, at revision `f03f730c03d54a2f2fb16c108311baa0ba33513a` (`v0.3.0-metadata.1`), and ZMK from `zmkfirmware` at `v0.3`.
 - DE keymaps include `behaviors/unicode.dtsi` and bind `&uc` aliases for German characters. The host layout stays US English.
 - Left-half builds enable ZMK Studio. Right-half builds do not.
 - The pinned unicode fork advertises Studio parameter metadata for `&uc`. Using that metadata on a keyboard requires firmware built with this pin and flashed to the central half; the manifest alone does not update a device.

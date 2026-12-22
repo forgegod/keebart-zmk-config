@@ -6,7 +6,7 @@ This repository builds Keebart split-keyboard firmware. `config/west.yml` is the
 
 ## Unicode pin
 
-DE targets type German characters as Unicode while the host stays on a US layout. They include `behaviors/unicode.dtsi` and bind `&uc` aliases. The module is imported as project `zmk-unicode` from remote `forgegod`, repo-path `urob-zmk-unicode`, at revision `08af43a5aa4838319046c1f2aa0d6efdf6c975d1`. ZMK itself is `zmkfirmware` `v0.3`.
+DE targets type German characters as Unicode while the host stays on a US layout. They include `behaviors/unicode.dtsi` and bind `&uc` aliases. The module is imported as project `zmk-unicode` from remote `forgegod`, repo-path `urob-zmk-unicode`, at revision `f03f730c03d54a2f2fb16c108311baa0ba33513a` (`v0.3.0-metadata.1`). ZMK itself is `zmkfirmware` `v0.3`.
 
 The pinned fork advertises Studio parameter metadata for `&uc`. Using that metadata over USB requires firmware built with this pin and flashed to the central half. This repository owns only the pin, not the unicode driver or browser client.
 
