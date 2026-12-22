@@ -8,7 +8,7 @@ The checked-out shield at `boards/shields/sharp_mip/` drives a 160x68 Sharp Memo
 
 - **Existing artwork:** `balloon` and `mountain` in `boards/shields/sharp_mip/widgets/art.c`, each `140x68` pixels (`data_size = 1232` bytes per image, `2464` bytes combined).
 - **Current selection behavior:** `boards/shields/sharp_mip/widgets/peripheral_status.c` supports Kconfig-selected presets (`RANDOM_BOOT` default using `art_pool[sys_rand32_get() % ARRAY_SIZE(art_pool)]`, `MOUNTAIN`, `BALLOON`, and `URCHIN_LOOP` via `lv_animimg`).
-- **Wired Kconfig options:** `CONFIG_SHARP_MIP_WIDGET_STATUS`, `CONFIG_SHARP_MIP_WIDGET_INVERTED`, `CONFIG_SHARP_MIP_ROTATE_180`, `CONFIG_SHARP_MIP_DISPLAY_PRESET_{RANDOM_BOOT,MOUNTAIN,BALLOON,URCHIN_LOOP}`, and `CONFIG_SHARP_MIP_ART_DURATION_MS` (depends on `URCHIN_LOOP`, range `300..600000`, default `9600` ms) in `boards/shields/sharp_mip/Kconfig.defconfig`.
+- **Wired Kconfig options:** `CONFIG_SHARP_MIP_WIDGET_STATUS`, `CONFIG_SHARP_MIP_WIDGET_INVERTED`, `CONFIG_SHARP_MIP_ROTATE_180`, `CONFIG_SHARP_MIP_DISPLAY_PRESET_{RANDOM_BOOT,MOUNTAIN,BALLOON,URCHIN_LOOP}`, and `CONFIG_SHARP_MIP_ART_DURATION_MS` (available with `URCHIN_LOOP` or `SHARP_MIP_RUNTIME_ART_ANIM`, range `300..600000`, default `9600` ms) in `boards/shields/sharp_mip/Kconfig.defconfig`.
 - **Unimplemented manifest candidates (`implemented: false`):** `slideshow_hammerbeam` (`cleared: false`, personal consent to GPeye only; not in Kconfig choice) and `central_bongo_cat` (deferred; `CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT` not yet defined in Kconfig).
 - **Machine-readable manifest:** [presets.json](../boards/shields/sharp_mip/presets.json) (`schemaVersion: 1`).
 
@@ -55,19 +55,28 @@ All HEAD commit SHAs, default branches, and root license files below were inspec
 
 ## Artwork clearance status (2026-12-21)
 
-- **`anim_urchin_loop` (`corro01`–`corro12`):** **Cleared & integrated** in `boards/shields/sharp_mip/widgets/art_urchin.c` (compiled only via `zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP ...)`). Source file header in `forgegod/GPeye-urchin-peripheral-animation` (`8b79464acfa8bb4c668e53049ad28b57889f2fe1`) carries `SPDX-License-Identifier: MIT` (`Copyright (c) 2023 Collin Hodge`, `Copyright (c) 2023 The ZMK Contributors`), and the repo root `LICENSE` grants MIT under `Copyright (c) 2024 GPeye` (full MIT text preserved in `THIRD_PARTY_NOTICES.md`). 12 × 1232 B = 14,784 B. Default total animation duration: `9600` ms (`CONFIG_SHARP_MIP_ART_DURATION_MS`).
+- **`anim_urchin_loop` (`corro01`–`corro12`):** **Cleared & integrated** in `boards/shields/sharp_mip/widgets/art_urchin.c` (compiled on the peripheral for the loop preset or runtime animation). Source file header in `forgegod/GPeye-urchin-peripheral-animation` (`8b79464acfa8bb4c668e53049ad28b57889f2fe1`) carries `SPDX-License-Identifier: MIT` (`Copyright (c) 2023 Collin Hodge`, `Copyright (c) 2023 The ZMK Contributors`), and the repo root `LICENSE` grants MIT under `Copyright (c) 2024 GPeye` (full MIT text preserved in `THIRD_PARTY_NOTICES.md`). 12 × 1232 B = 14,784 B. Default total animation duration: `9600` ms (`CONFIG_SHARP_MIP_ART_DURATION_MS`).
 - **`slideshow_hammerbeam` (30 slides):** **Not copied directly** (`cleared: false`). Upstream README states Hammerbeam granted consent to GPeye personally rather than a general open redistribution license; use the forked west module `forgegod/GPeye-hammerbeam-slideshow` directly or obtain explicit redistribution clearance before copying.
 - **`central_bongo_cat` (`bongocatart.c`):** Root MIT `LICENSE` verified on `forgegod/dsifry-nice-view-mod` (`5f328cce749b2760cb61dcac30db29432685af69`); central-side `status.c` integration is deferred to a separate slice.
 
 ## Runtime Artwork Switcher
 
-Opt-in Wave 3 behavior (disabled by default; no impact on existing builds):
+Bind `&sharp_mip_art_next` without arguments. The central broadcasts each press via ZMK's `BEHAVIOR_LOCALITY_GLOBAL` split channel. The peripheral changes artwork on `zmk_display_work_q()`.
 
-- **Kconfig:** `CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH=y` (requires `ZMK_DISPLAY` and `SHARP_MIP_WIDGET_STATUS`, incompatible with `SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP`).
+| Kconfig option | Default | Effect |
+| --- | --- | --- |
+| `CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH` | `n` | Cycles between balloon (0) and mountain (1). Requires `ZMK_DISPLAY` and `SHARP_MIP_WIDGET_STATUS`. The fixed `SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP` preset disables switching. |
+| `CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST` | `n` | Requires the switcher and `SETTINGS`. Saves the peripheral's one-byte index to `sharp_mip/art/idx` in settings/NVS one second after the last press. |
+| `CONFIG_SHARP_MIP_RUNTIME_ART_ANIM` | `n` | Requires the switcher. Adds urchin_loop (2) after mountain. The 12 frames repeat indefinitely with `CONFIG_SHARP_MIP_ART_DURATION_MS` per loop (default 9600 ms). |
+
+A valid saved selection takes priority on boot. Otherwise the preset selects balloon, mountain, or a random choice between the two. A saved index of 2 is ignored when runtime animation is disabled. Boot and restore do not write flash.
+
 - **Devicetree binding:** `boards/shields/sharp_mip/dts/bindings/behaviors/zmk,behavior-sharp-mip-art-next.yaml` (`compatible = "zmk,behavior-sharp-mip-art-next"`, `#binding-cells = <0>`).
 - **Opt-in DTSI node:** Use `#include <behaviors/sharp_mip_art_next.dtsi>` in your keymap to load `boards/shields/sharp_mip/dts/behaviors/sharp_mip_art_next.dtsi` and bind the nodelabel `&sharp_mip_art_next`. The declaration `sharp_mip_art_next: art_next` keeps the node name within ZMK v0.3's split BLE limit of 8 characters plus NUL (`ZMK_SPLIT_RUN_BEHAVIOR_DEV_LEN` is 9). Longer names are truncated and fail lookup on the peripheral.
-- **Behavior contract:** zero-argument (`params: []`), uses `BEHAVIOR_LOCALITY_GLOBAL` so central broadcasts to the peripheral via ZMK's split run-behavior channel, and cycles the static `{ balloon, mountain }` pool safely on `zmk_display_work_q()`.
-- **Status:** **Non-persistent static switching implemented; physical split-keyboard verification pending.** NVS persistence and animated-sequence switching remain deferred until hardware testing confirms split sync reliability.
+
+**Physical split BLE sync passed** for non-persistent balloon/mountain switching on the Sofle Choc Pro BT DE (`sofle_choc_pro_de_art`). The operator reported `pass` on [`421ba30`](https://github.com/forgegod/keebart-zmk-config/commit/421ba30). [CI run 51008468635](https://github.com/forgegod/keebart-zmk-config/actions/runs/51008468635) passed 26/26 firmware builds (28/28 jobs).
+
+**Runtime persistence and animation are implemented but not yet verified on physical hardware.** Opt-in right-half matrix targets (`sofle_choc_pro_de_art_persist_right`, `sofle_choc_pro_de_art_anim_right`, `sofle_choc_pro_de_art_full_right`) cover CI compilation of all switcher combinations. Flash size comparisons, NVS persistence across reboots, and animation battery impact are pending CI output and hardware testing.
 
 ## Verification
 

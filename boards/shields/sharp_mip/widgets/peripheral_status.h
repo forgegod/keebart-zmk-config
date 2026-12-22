@@ -15,7 +15,10 @@ struct zmk_widget_status {
     sys_snode_t node;
     lv_obj_t *obj;
 #if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
-    lv_obj_t *art;
+    lv_obj_t *art_img;
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
+    lv_obj_t *art_anim;
+#endif
     uint8_t art_index;
 #endif
     lv_color_t cbuf[CANVAS_SIZE * CANVAS_SIZE];

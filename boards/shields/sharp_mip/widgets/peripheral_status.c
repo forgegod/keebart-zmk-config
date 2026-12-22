@@ -17,6 +17,10 @@
 #include <zephyr/random/random.h>
 #endif
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST)
+#include <zephyr/settings/settings.h>
+#endif
+
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -35,7 +39,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 LV_IMG_DECLARE(balloon);
 LV_IMG_DECLARE(mountain);
 
-#if IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP)
+#if SHARP_MIP_PRESET_ANIMATED || IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
 LV_IMG_DECLARE(corro01);
 LV_IMG_DECLARE(corro02);
 LV_IMG_DECLARE(corro03);
@@ -53,6 +57,7 @@ static const void *sharp_mip_art_frames[] = {
     &corro01, &corro02, &corro03, &corro04, &corro05, &corro06,
     &corro07, &corro08, &corro09, &corro10, &corro11, &corro12,
 };
+BUILD_ASSERT(ARRAY_SIZE(sharp_mip_art_frames) <= 127, "LVGL 8 animimg frame count exceeds int8_t");
 #endif
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
@@ -100,6 +105,7 @@ static void battery_status_update_cb(struct battery_status_state state) {
 }
 
 static struct battery_status_state battery_status_get_state(const zmk_event_t *eh) {
+    ARG_UNUSED(eh);
     return (struct battery_status_state){
         .level = zmk_battery_state_of_charge(),
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
@@ -116,7 +122,8 @@ ZMK_SUBSCRIPTION(widget_battery_status, zmk_battery_state_changed);
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 #endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
 
-static struct peripheral_status_state get_state(const zmk_event_t *_eh) {
+static struct peripheral_status_state get_state(const zmk_event_t *eh) {
+    ARG_UNUSED(eh);
     return (struct peripheral_status_state){.connected = zmk_split_bt_peripheral_is_connected()};
 }
 
@@ -144,21 +151,130 @@ int art_pos = 0;
 int top_pos = 92;
 #endif
 
+#if !SHARP_MIP_PRESET_ANIMATED
+static const lv_img_dsc_t *const art_pool[] = {&balloon, &mountain};
+#endif
+
 #if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH) && !SHARP_MIP_PRESET_ANIMATED
-static const lv_img_dsc_t *const sharp_mip_switch_pool[] = {
-    &balloon,
-    &mountain,
-};
+#define ART_MODE_COUNT (ARRAY_SIZE(art_pool) + IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM))
+
+static void sharp_mip_apply_art(struct zmk_widget_status *widget, uint8_t idx) {
+    if (idx >= ART_MODE_COUNT) {
+        return;
+    }
+    widget->art_index = idx;
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
+    if (idx == ARRAY_SIZE(art_pool)) {
+        lv_obj_add_flag(widget->art_img, LV_OBJ_FLAG_HIDDEN);
+        if (lv_obj_has_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN)) {
+            lv_obj_clear_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN);
+            lv_animimg_start(widget->art_anim);
+        }
+        return;
+    }
+    if (!lv_obj_has_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN)) {
+        lv_anim_del(widget->art_anim, NULL);
+        lv_obj_add_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN);
+    }
+    lv_obj_clear_flag(widget->art_img, LV_OBJ_FLAG_HIDDEN);
+#endif
+    lv_img_set_src(widget->art_img, art_pool[idx]);
+}
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST)
+static K_MUTEX_DEFINE(art_settings_lock);
+static uint8_t persisted_art_index;
+static bool persisted_art_valid;
+static uint8_t pending_save_art_index;
+
+static void sharp_mip_art_restore(struct k_work *work) {
+    ARG_UNUSED(work);
+    k_mutex_lock(&art_settings_lock, K_FOREVER);
+    uint8_t idx = persisted_art_index;
+    bool valid = persisted_art_valid;
+    k_mutex_unlock(&art_settings_lock);
+
+    if (valid) {
+        struct zmk_widget_status *widget;
+        SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { sharp_mip_apply_art(widget, idx); }
+    }
+}
+
+static K_WORK_DEFINE(art_restore_work, sharp_mip_art_restore);
+
+static int sharp_mip_art_settings_set(const char *name, size_t len, settings_read_cb read_cb,
+                                      void *cb_arg) {
+    const char *next;
+    uint8_t idx;
+    if (!name || !settings_name_steq(name, "idx", &next) || next) {
+        return -ENOENT;
+    }
+    if (len != sizeof(idx)) {
+        return -EINVAL;
+    }
+    int rc = read_cb(cb_arg, &idx, sizeof(idx));
+    if (rc < 0) {
+        return rc;
+    }
+    if (rc != sizeof(idx) || idx >= ART_MODE_COUNT) {
+        return -EINVAL;
+    }
+
+    k_mutex_lock(&art_settings_lock, K_FOREVER);
+    persisted_art_index = idx;
+    persisted_art_valid = true;
+    bool ready = !sys_slist_is_empty(&widgets) && zmk_display_is_initialized();
+    k_mutex_unlock(&art_settings_lock);
+
+    if (ready) {
+        rc = k_work_submit_to_queue(zmk_display_work_q(), &art_restore_work);
+        if (rc < 0) {
+            LOG_WRN("Failed to queue artwork restore: %d", rc);
+            return rc;
+        }
+    }
+    return 0;
+}
+
+SETTINGS_STATIC_HANDLER_DEFINE(sharp_mip_art, "sharp_mip/art", NULL, sharp_mip_art_settings_set,
+                               NULL, NULL);
+
+static void sharp_mip_art_save(struct k_work *work) {
+    ARG_UNUSED(work);
+    k_mutex_lock(&art_settings_lock, K_FOREVER);
+    uint8_t idx = pending_save_art_index;
+    k_mutex_unlock(&art_settings_lock);
+
+    int rc = settings_save_one("sharp_mip/art/idx", &idx, sizeof(idx));
+    if (rc < 0) {
+        LOG_WRN("Failed to save artwork index: %d", rc);
+    }
+}
+
+static K_WORK_DELAYABLE_DEFINE(art_save_work, sharp_mip_art_save);
+
+static void sharp_mip_art_schedule_save(uint8_t idx) {
+    k_mutex_lock(&art_settings_lock, K_FOREVER);
+    // A press supersedes any older restore still waiting on the display queue.
+    persisted_art_valid = false;
+    pending_save_art_index = idx;
+    k_mutex_unlock(&art_settings_lock);
+
+    int rc = k_work_reschedule(&art_save_work, K_SECONDS(1));
+    if (rc < 0) {
+        LOG_WRN("Failed to schedule artwork save: %d", rc);
+    }
+}
+#endif
 
 static void sharp_mip_art_next_work_cb(struct k_work *work) {
     ARG_UNUSED(work);
     struct zmk_widget_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
-        if (widget->art == NULL) {
-            continue;
-        }
-        widget->art_index = (uint8_t)((widget->art_index + 1U) % ARRAY_SIZE(sharp_mip_switch_pool));
-        lv_img_set_src(widget->art, sharp_mip_switch_pool[widget->art_index]);
+        sharp_mip_apply_art(widget, (widget->art_index + 1U) % ART_MODE_COUNT);
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST)
+        sharp_mip_art_schedule_save(widget->art_index);
+#endif
     }
 }
 
@@ -168,11 +284,13 @@ int sharp_mip_peripheral_art_next(void) {
     if (!zmk_display_is_initialized()) {
         return 0;
     }
-    k_work_submit_to_queue(zmk_display_work_q(), &sharp_mip_art_next_work);
+    int rc = k_work_submit_to_queue(zmk_display_work_q(), &sharp_mip_art_next_work);
+    if (rc < 0) {
+        LOG_WRN("Failed to queue artwork switch: %d", rc);
+        return rc;
+    }
     return 0;
 }
-#elif IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
-int sharp_mip_peripheral_art_next(void) { return -ENOTSUP; }
 #endif
 
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
@@ -182,42 +300,51 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_obj_align(top, LV_ALIGN_TOP_LEFT, top_pos, 0);
     lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
 
-#if IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN)
-    lv_obj_t *art = lv_img_create(widget->obj);
-    lv_img_set_src(art, &mountain);
-#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
-    widget->art = art;
-    widget->art_index = 1U;
-#endif
-#elif IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON)
-    lv_obj_t *art = lv_img_create(widget->obj);
-    lv_img_set_src(art, &balloon);
-#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
-    widget->art = art;
-    widget->art_index = 0U;
-#endif
-#elif SHARP_MIP_PRESET_ANIMATED
-    lv_obj_t *art = lv_animimg_create(widget->obj);
-    lv_animimg_set_src(art, sharp_mip_art_frames, ARRAY_SIZE(sharp_mip_art_frames));
-    lv_animimg_set_duration(art, CONFIG_SHARP_MIP_ART_DURATION_MS);
-    lv_animimg_set_repeat_count(art, LV_ANIM_REPEAT_INFINITE);
-    lv_animimg_start(art);
+#if SHARP_MIP_PRESET_ANIMATED || IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
+    lv_obj_t *art_anim = lv_animimg_create(widget->obj);
+    lv_obj_align(art_anim, LV_ALIGN_TOP_LEFT, art_pos, 0);
+    lv_animimg_set_src(art_anim, sharp_mip_art_frames, ARRAY_SIZE(sharp_mip_art_frames));
+    lv_animimg_set_duration(art_anim, CONFIG_SHARP_MIP_ART_DURATION_MS);
+    lv_animimg_set_repeat_count(art_anim, LV_ANIM_REPEAT_INFINITE);
+#if SHARP_MIP_PRESET_ANIMATED
+    lv_animimg_start(art_anim);
 #else
-    static const lv_img_dsc_t *const art_pool[] = {
-        &balloon,
-        &mountain,
-    };
-    uint8_t boot_idx = (uint8_t)(sys_rand32_get() % ARRAY_SIZE(art_pool));
-    lv_obj_t *art = lv_img_create(widget->obj);
-    lv_img_set_src(art, art_pool[boot_idx]);
-#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
-    widget->art = art;
-    widget->art_index = boot_idx;
+    widget->art_anim = art_anim;
+    lv_obj_add_flag(art_anim, LV_OBJ_FLAG_HIDDEN);
 #endif
 #endif
-    lv_obj_align(art, LV_ALIGN_TOP_LEFT, art_pos, 0);
 
+#if !SHARP_MIP_PRESET_ANIMATED
+    lv_obj_t *art_img = lv_img_create(widget->obj);
+    lv_obj_align(art_img, LV_ALIGN_TOP_LEFT, art_pos, 0);
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+    widget->art_img = art_img;
+#endif
+#if SHARP_MIP_PRESET_RANDOM_BOOT
+    uint8_t boot_idx = sys_rand32_get() % ARRAY_SIZE(art_pool);
+#else
+    uint8_t boot_idx = IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN) ? 1U : 0U;
+#endif
+#endif
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST)
+    // Publish the widget and snapshot the boot selection together so a late load queues a restore.
+    k_mutex_lock(&art_settings_lock, K_FOREVER);
+    if (persisted_art_valid && persisted_art_index < ART_MODE_COUNT) {
+        boot_idx = persisted_art_index;
+    }
+#endif
     sys_slist_append(&widgets, &widget->node);
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST)
+    k_mutex_unlock(&art_settings_lock);
+#endif
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+    sharp_mip_apply_art(widget, boot_idx);
+#elif !SHARP_MIP_PRESET_ANIMATED
+    lv_img_set_src(art_img, art_pool[boot_idx]);
+#endif
+
     widget_battery_status_init();
     widget_peripheral_status_init();
 

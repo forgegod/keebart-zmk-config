@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Opt-in runtime peripheral artwork switcher (&sharp_mip_art_next).
- * Risk-ordered step 1+2: small static set ({balloon, mountain}), non-persistent
- * split broadcast via BEHAVIOR_LOCALITY_GLOBAL. Physical split-keyboard testing
- * is still pending; NVS persistence and animated-sequence switching are deferred.
+ * The peripheral owns artwork selection for this global split behavior.
  */
 
 #define DT_DRV_COMPAT zmk_behavior_sharp_mip_art_next

@@ -63,13 +63,24 @@ endchoice
 
 config SHARP_MIP_ART_DURATION_MS
     int "Sharp MIP animation total duration (ms)"
-    depends on SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
+    depends on SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP || SHARP_MIP_RUNTIME_ART_ANIM
     range 300 600000
     default 9600
 
 config SHARP_MIP_RUNTIME_ART_SWITCH
-    bool "Enable opt-in &sharp_mip_art_next runtime static artwork switcher"
+    bool "Enable opt-in &sharp_mip_art_next runtime artwork switcher"
     depends on ZMK_DISPLAY && SHARP_MIP_WIDGET_STATUS && !SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
+    default n
+
+config SHARP_MIP_RUNTIME_ART_PERSIST
+    bool "Persist &sharp_mip_art_next artwork selection in settings/NVS"
+    depends on SHARP_MIP_RUNTIME_ART_SWITCH && SETTINGS
+    default n
+
+config SHARP_MIP_RUNTIME_ART_ANIM
+    bool "Include animated urchin loop in &sharp_mip_art_next cycle"
+    depends on SHARP_MIP_RUNTIME_ART_SWITCH
+    select LV_USE_ANIMIMG if SHARP_MIP_WIDGET_STATUS && ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
     default n
 
 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
