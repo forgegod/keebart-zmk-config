@@ -586,5 +586,75 @@
             "compatible": "alps,ec11",
             "label": "RIGHT_ENCODER_EX2"
         }
+    ],
+  "x_displays": {
+    "default_layout": [
+      {
+        "role": "central",
+        "driver": "sharp_mip",
+        "width_px": 160,
+        "height_px": 68,
+        "orientation": "portrait",
+        "rotation_deg": 0,
+        "x": 6.12,
+        "y": 0.78,
+        "w": 0.74,
+        "h": 1.76,
+        "replaces_positions": [
+          6,
+          20
+        ]
+      },
+      {
+        "role": "peripheral",
+        "driver": "sharp_mip",
+        "width_px": 160,
+        "height_px": 68,
+        "orientation": "portrait",
+        "rotation_deg": 0,
+        "x": 8.12,
+        "y": 0.78,
+        "w": 0.74,
+        "h": 1.76,
+        "replaces_positions": [
+          7,
+          21
+        ]
+      }
+    ],
+    "five_col_layout": [
+      {
+        "role": "central",
+        "driver": "sharp_mip",
+        "width_px": 160,
+        "height_px": 68,
+        "orientation": "portrait",
+        "rotation_deg": 0,
+        "x": 5.12,
+        "y": 0.78,
+        "w": 0.74,
+        "h": 1.76,
+        "replaces_positions": [
+          5,
+          17
+        ]
+      },
+      {
+        "role": "peripheral",
+        "driver": "sharp_mip",
+        "width_px": 160,
+        "height_px": 68,
+        "orientation": "portrait",
+        "rotation_deg": 0,
+        "x": 7.12,
+        "y": 0.78,
+        "w": 0.74,
+        "h": 1.76,
+        "replaces_positions": [
+          6,
+          18
+        ]
+      }
     ]
+  }
 }
