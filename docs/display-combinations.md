@@ -76,7 +76,15 @@ A valid saved selection takes priority on boot. Otherwise the preset selects bal
 
 **Physical split BLE sync passed** for non-persistent balloon/mountain switching on the Sofle Choc Pro BT DE (`sofle_choc_pro_de_art`). The operator reported `pass` on [`421ba30`](https://github.com/forgegod/keebart-zmk-config/commit/421ba30). [CI run 51008468635](https://github.com/forgegod/keebart-zmk-config/actions/runs/51008468635) passed 26/26 firmware builds (28/28 jobs).
 
-**Runtime persistence and animation are implemented but not yet verified on physical hardware.** Opt-in right-half matrix targets (`sofle_choc_pro_de_art_persist_right`, `sofle_choc_pro_de_art_anim_right`, `sofle_choc_pro_de_art_full_right`) cover CI compilation of all switcher combinations. Flash size comparisons, NVS persistence across reboots, and animation battery impact are pending CI output and hardware testing.
+**Runtime persistence and animation compiled and passed hardware testing** on [`0d2cc59`](https://github.com/forgegod/keebart-zmk-config/commit/0d2cc59). [CI run 51018303121](https://github.com/forgegod/keebart-zmk-config/actions/runs/51018303121) passed 29/29 firmware builds (31/31 jobs) with zero new compiler warnings. The operator reported `pass` on `sofle_choc_pro_de_art_full_right.uf2` (with `sofle_choc_pro_de_art_left.uf2`). Long-term animation battery impact remains unmeasured.
+
+| Target | Enabled flags | FLASH (792 KB) | Δ vs. default | RAM (256 KB) | Δ vs. default |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `sofle_choc_pro_de_right` | *(all `n`)* | `276,400 B` (`34.08%`) | — | `56,396 B` (`21.51%`) | — |
+| `sofle_choc_pro_de_art_right` | `SWITCH=y` | `276,580 B` (`34.10%`) | `+180 B` | `56,412 B` (`21.52%`) | `+16 B` |
+| `sofle_choc_pro_de_art_persist_right` | `SWITCH=y, PERSIST=y` | `277,144 B` (`34.17%`) | `+744 B` | `56,508 B` (`21.56%`) | `+112 B` |
+| `sofle_choc_pro_de_art_anim_right` | `SWITCH=y, ANIM=y` | `291,888 B` (`35.99%`) | `+15,488 B` | `56,468 B` (`21.54%`) | `+72 B` |
+| `sofle_choc_pro_de_art_full_right` | `SWITCH=y, PERSIST=y, ANIM=y` | `292,452 B` (`36.06%`) | `+16,052 B` | `56,556 B` (`21.57%`) | `+160 B` |
 
 ## Verification
 
