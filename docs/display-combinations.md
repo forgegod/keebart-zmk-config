@@ -86,6 +86,8 @@ A valid saved selection takes priority on boot. Otherwise the preset selects bal
 | `sofle_choc_pro_de_art_anim_right` | `SWITCH=y, ANIM=y` | `291,888 B` (`35.99%`) | `+15,488 B` | `56,468 B` (`21.54%`) | `+72 B` |
 | `sofle_choc_pro_de_art_full_right` | `SWITCH=y, PERSIST=y, ANIM=y` | `292,452 B` (`36.06%`) | `+16,052 B` | `56,556 B` (`21.57%`) | `+160 B` |
 
+*(Historical comparison table from `0d2cc59`. `build.yaml` now ships only the combined `SWITCH=y, PERSIST=y, ANIM=y` edition as `sofle_choc_pro_de_art_right.uf2`.)*
+
 ## Verification
 
 ```bash
