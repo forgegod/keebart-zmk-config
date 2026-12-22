@@ -77,7 +77,7 @@
         raise_layer {
             display-name = "raise";
 
-            // Hardware test binding: RAISE + G (left home row index) invokes &sharp_mip_art_next.
+            // RAISE + G (left home row index) invokes &sharp_mip_art_next.
             // ------------------------------------------------------------------------------------------------------------
             // | BTCLR | BT1  | BT2  |  BT3  |  BT4  |  BT5 |                |      |      |       |      |       |       |
             // |       | INS  | PSCR | GUI   |       |      |                | PGUP |      |   ^   |      |       |       |
