@@ -41,6 +41,46 @@ All HEAD commit SHAs, default branches, and root license files below were inspec
 - **No root LICENSE (`YousefHadder-corne-zmk`, `whoop-t-nice-shield-collection`, `zzeneg-zmk-nice-view-hid`):** Treat strictly as reference/index material; do not copy code or assets verbatim.
 - **Third-party IP (`GPeye-mario-peripheral-animation`, `Ziembski-nice-view-press-start`):** Never ship copyrighted game sprites. Use only the animation/timer code pattern from `GPeye-mario-peripheral-animation`, and clear sprite and font licenses separately for `Ziembski-nice-view-press-start`.
 
+## Central Status Screen & Add-Ons Audit
+
+The table records the six pinned source checkouts and scopes clearance to the code, fonts, and artwork identified here. The earlier fork inventory records its own audit date and revisions. See [Third-Party Notices](../THIRD_PARTY_NOTICES.md#central-status-screen-and-add-on-reference-audit) for verbatim licenses and file-level evidence.
+
+| Fork and audited commit | Code | Fonts | Artwork and clearance |
+| --- | --- | --- | --- |
+| `forgegod/am-nice-view-strata` at `e7f18e2097600fa5d8226dd572cb869d703bf487` | MIT, 2026 am. Targets ZMK v0.3 and uses LVGL 8 canvas APIs. | None. The central widget plots pixels directly. | **Cleared** for the nine icons in `src/strata/assets/icons.txt`, compiled into `src/strata/assets.c`. The USB icon is Pixelarticons (MIT, 2019 Gerrit Halfmann). The source credits the remaining icons as drawn for Strata. |
+| `forgegod/M165437-nice-view-gem` at `7794ebf7f75d7e16cb05240bcffe6c5a45ef5b44` | MIT, 2024 Michael Schmidt-Voigt. LVGL 8 canvas and indexed image APIs. | CC0 1.0, Jayvee Enaguas (2009–2018), explicitly stated in the generated `assets/pixel_operator_mono.c` header. The clone has no separate font license file. | **Uncleared.** The README credits TX-6 inspiration and possible pixel reuse. It credits Trixelized for lending the crystal in `assets/crystal.c`. The clone supplies no clear redistribution grant for the status bitmaps in `assets/images.c` or the crystal. |
+| `forgegod/infely-nice-view-battery` at `a9ebccd6309e21525577dc35fea4eb107bda7cd1` | MIT, 2024 Oleksandr Vasyliev. LVGL 8 canvas, indexed images, and a procedurally drawn fill and text outline. | CC0 1.0, Jayvee Enaguas (2009–2018), stated in the header of `assets/font.c` for the Pixel Operator Mono Bold conversion. | **Uncleared.** Battery outline and mask, charge bolt, output, layer, link, and profile bitmaps have no asset provenance in their headers or the README. |
+| `forgegod/kevinpastor-nice-view-elemental` at `69c2ecd56b0b870ddb94b79110ef5a2152ca4a3a` | MIT, 2024 Kevin Pastor. The README describes LVGL 8.3 and the code uses its canvas and timer APIs. | **Uncleared** for all four custom glyph tables. PixelForge and LVGL conversion credits and the Photopea sizing comments do not establish the underlying font license. | **Uncleared.** Seven noise backgrounds, Bluetooth and USB images, and README visuals lack per-asset provenance and licensing. Battery shapes drawn by the renderer are code. |
+| `forgegod/mctechnology17-zmk-nice-oled` at `84a98807fd97f8930859d1eb633966aaec17b72a` | Root MIT, 2024 Marcos Chow Castro. Modifier and lock widget sources and headers separately identify the 2024 ZMK Contributors and MIT. **Raw HID firmware is uncleared** for the provenance reasons below. | The 16px Pixel Operator conversion says CC0 1.0, while the bundled TTF declares SIL OFL 1.1. The other generated sizes lack license statements and the Jurassic Park TTF lacks a verified grant. Exclude fork fonts from add-ons. | Exclude Luna, Bongo Cat, unverified rotated modifier bitmaps, and the fork's other unverified artwork. The cleared modifier and lock add-on scope uses event logic and baseline LVGL text. |
+| `forgegod/zzeneg-qmk-hid-host` at `fceaea1c81887fcb869662c7a62b065083166273` | MIT, 2023 Evgenii Vilkov. Cleared as a standalone host companion and protocol reference. | No bundled fonts. | No bundled artwork. |
+
+- **Strata options.** Upstream `CONFIG_NICE_VIEW_STRATA_BASE_LAYER_SECOND=y` puts the base layer second from the bottom. Setting it to `n` follows keymap order. The upstream `ANIMATION=y` and `ANIMATION_FRAME_MS=80` (range 30–1000) apply to the peripheral swell, so central metadata exposes only the layer order.
+- **Gem and Elemental options.** Gem's central WPM chart defaults to a fixed range with maximum 100. Its crystal animation is peripheral-only. Elemental defaults to a background and animation at 250 ms per frame, with shadow and outline enabled. Its renderer always uppercases the layer name despite the declared `CAPITALIZATION` option. LVGL compatibility is based on source inspection.
+- **OLED add-ons.** `widgets/modifiers.c` reads explicit modifiers on `zmk_keycode_state_changed`. `widgets/hid_indicators.c` reads Caps, Num, and Scroll Lock bits on `zmk_hid_indicators_changed`. The pinned lock widget leaves its label blank when its sprite options are disabled. The planned text indicators need their own renderer.
+- **Raw HID provenance.** nice-oled builds its local Raw HID events, dispatcher, USB transport, and optional BLE HOG transport. Those four C files and their three headers lack copyright and SPDX headers. The root README and `ZMK_RAW_HID/README-ZMK_RAW_HID.md` explicitly credit ports from `zzeneg/zmk-raw-hid` and `zzeneg/zmk-nice-view-hid`. The root README also credits `badjeff/zmk-hid-io` generally. The inspected Raw HID files contain no direct attribution to those projects and establish no independent reuse grant. The MIT companion does not clear the firmware.
+- **Reference-only exclusions.** `zzeneg/zmk-raw-hid`, `badjeff/zmk-hid-io`, `forgegod/zzeneg-zmk-nice-view-hid`, and `haerttrich/zmk-nice-custom` lack a root `LICENSE` and supply no code or assets for this change. `Keebart/display-presets` also lacks a root `LICENSE` and is limited to visual and UX inspiration for an original Compact implementation.
+
+### Verified Raw HID Host Protocol
+
+`src/keyboard.rs` defaults to usage page `0xFF60` and usage `0x61`. Reports carry 32 bytes including the opcode. The host pads or truncates to 32 bytes and prepends report ID `0x00` for the 33-byte HIDAPI write buffer. Reads use a 32-byte buffer. The opcode map comes from `src/data_type.rs` and the corresponding providers at the pinned revision.
+
+| Opcode | Host data |
+| --- | --- |
+| `0xAA` | Time (hour and minute) |
+| `0xAB` | System volume |
+| `0xAC` | Input layout index |
+| `0xAD` | Media artist on Linux and Windows |
+| `0xAE` | Media title on Linux and Windows. macOS uses the same opcode for its eight-byte Spotify text. |
+| `0xAF` | Weather (signed Celsius byte on Linux and macOS) |
+| `0xB0` | Linux compact media text (eight bytes, space-padded) |
+| `0xB1` | Linux extended media metadata (opt-in) |
+
+The relay protocol uses `0xCC` from the device and `0xCD` to the device. Host opcode coverage describes the pinned companion. The nice-oled dispatcher implements time, volume, layout, weather, and conditional macOS Spotify. Its separate media widget references `0xB0`.
+
+### Central Manifest Metadata
+
+`centralStyles` describes Default, Strata, Gem, Battery, Elemental, and Compact. Default is the existing central screen. All three add-ons are opt-in and unimplemented. Compatibility lists record proposed combinations for Default and Compact pending layout validation. The 68×160 SVG paths are relative to the editor asset root and identify previews generated by the editor. Elemental is the only preview flagged for animation, reflecting its default noisy background. The unimplemented entries and option symbols are planning metadata. The Raw HID companion's `docs/qmk-hid-host.md` is a reserved documentation path.
+
 ## Preset Manifest and Display Slot Coordinates
 
 `boards/shields/sharp_mip/presets.json` declares:
