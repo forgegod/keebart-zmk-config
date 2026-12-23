@@ -7,13 +7,26 @@
 #include "../status.h"
 #include "compact.h"
 
-#include <zmk/battery.h>
-#include <zmk/ble.h>
+#include <zmk/display.h>
 #include <zmk/endpoints.h>
+#include <zmk/event_manager.h>
+#include <zmk/events/endpoint_changed.h>
+#include <zmk/events/layer_state_changed.h>
 #include <zmk/keymap.h>
 #include <zmk/wpm.h>
 
+#if IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING)
+#include <zmk/battery.h>
+#include <zmk/events/battery_state_changed.h>
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+#include <zmk/ble.h>
+#include <zmk/events/ble_active_profile_changed.h>
+#endif
+
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+#include <zmk/events/usb_conn_state_changed.h>
 #include <zmk/usb.h>
 #endif
 
@@ -74,6 +87,7 @@ struct header_state {
     uint8_t battery;
     bool charging;
     bool usb;
+    uint8_t active_profile;
     uint8_t profiles[PROFILE_COUNT];
 };
 
@@ -95,6 +109,8 @@ static struct {
     struct band lower;
     struct header_state header;
     struct layer_state layers;
+    zmk_keymap_layers_state_t active_layers;
+    bool mounted;
     uint8_t wpm[WPM_SAMPLES];
     uint8_t next_sample;
     uint32_t last_sample;
@@ -159,6 +175,18 @@ static void text(const struct band *band, int center, int y, const lv_font_t *fo
     }
 }
 
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+static enum profile_style read_profile(int index, bool active) {
+    if (zmk_ble_profile_is_open(index)) {
+        return active ? PROFILE_ACTIVE_OPEN : PROFILE_EMPTY;
+    }
+    if (zmk_ble_profile_is_connected(index)) {
+        return active ? PROFILE_ACTIVE_CONNECTED : PROFILE_INACTIVE_CONNECTED;
+    }
+    return active ? PROFILE_ACTIVE_SAVED : PROFILE_SAVED;
+}
+#endif
+
 static struct header_state read_header(void) {
     struct header_state state = {
         .usb = zmk_endpoints_selected().transport == ZMK_TRANSPORT_USB,
@@ -175,17 +203,10 @@ static struct header_state read_header(void) {
     }
 #if IS_ENABLED(CONFIG_ZMK_BLE)
     else {
-        const int active = zmk_ble_active_profile_index();
+        state.active_profile = zmk_ble_active_profile_index();
         const int count = MIN(ZMK_BLE_PROFILE_COUNT, PROFILE_COUNT);
         for (int i = 0; i < count; i++) {
-            if (zmk_ble_profile_is_open(i)) {
-                state.profiles[i] = i == active ? PROFILE_ACTIVE_OPEN : PROFILE_EMPTY;
-            } else if (zmk_ble_profile_is_connected(i)) {
-                state.profiles[i] = i == active ? PROFILE_ACTIVE_CONNECTED
-                                                : PROFILE_INACTIVE_CONNECTED;
-            } else {
-                state.profiles[i] = i == active ? PROFILE_ACTIVE_SAVED : PROFILE_SAVED;
-            }
+            state.profiles[i] = read_profile(i, i == state.active_profile);
         }
     }
 #endif
@@ -267,19 +288,27 @@ static void draw_header(void) {
     lv_obj_invalidate(band->canvas);
 }
 
-static struct layer_state read_layers(void) {
+static struct layer_state read_layers(zmk_keymap_layers_state_t active_layers) {
     struct layer_state state = {.active_row = UINT8_MAX};
     const int capacity = ZMK_KEYMAP_LAYERS_LEN;
+    const zmk_keymap_layer_id_t default_layer = zmk_keymap_layer_default();
+    int active = ZMK_KEYMAP_LAYER_ID_INVAL;
     int count = 0;
-    // Studio places removed layer IDs at the end of the layer order.
-    while (count < capacity && zmk_keymap_layer_index_to_id(count) != ZMK_KEYMAP_LAYER_ID_INVAL) {
-        count++;
+    // Resolve the event's active layer IDs against the current Studio order.
+    for (; count < capacity; count++) {
+        zmk_keymap_layer_id_t id = zmk_keymap_layer_index_to_id(count);
+        if (id == ZMK_KEYMAP_LAYER_ID_INVAL) {
+            break;
+        }
+        if (id == default_layer ||
+            (active != ZMK_KEYMAP_LAYER_ID_INVAL && (active_layers & BIT(id)))) {
+            active = count;
+        }
     }
     if (count == 0) {
         return state;
     }
 
-    const int active = zmk_keymap_highest_layer_active();
     const int first = CLAMP(active - LAYER_ROWS / 2, 0, MAX(0, count - LAYER_ROWS));
     for (int row = 0; row < LAYER_ROWS && first + row < count; row++) {
         const int index = first + row;
@@ -367,21 +396,83 @@ static void draw_lower(void) {
     lv_obj_invalidate(band->canvas);
 }
 
-static void refresh(lv_timer_t *timer) {
-    ARG_UNUSED(timer);
-    // Also catches Studio renames and inactive BLE disconnects, which have no layer/profile event.
-    struct header_state header = read_header();
-    if (memcmp(&header, &compact.header, sizeof(header)) != 0) {
-        compact.header = header;
+struct compact_status_state {
+    struct header_state header;
+    zmk_keymap_layers_state_t active_layers;
+    bool initial;
+};
+
+static struct compact_status_state compact_status_get_state(const zmk_event_t *event) {
+    return (struct compact_status_state){
+        .header = read_header(),
+        .active_layers = zmk_keymap_layer_state(),
+        .initial = event == NULL,
+    };
+}
+
+static bool update_layers(bool initial) {
+    struct layer_state layers = read_layers(compact.active_layers);
+    if (!initial && memcmp(&layers, &compact.layers, sizeof(layers)) == 0) {
+        return false;
+    }
+    compact.layers = layers;
+    draw_lower();
+    return true;
+}
+
+static void compact_status_update(struct compact_status_state state) {
+    if (!compact.mounted) {
+        return;
+    }
+    if (state.initial || memcmp(&state.header, &compact.header, sizeof(state.header)) != 0) {
+        compact.header = state.header;
         draw_header();
     }
-    struct layer_state layers = read_layers();
-    bool layers_changed = memcmp(&layers, &compact.layers, sizeof(layers)) != 0;
-    bool wpm_changed = lv_tick_elaps(compact.last_sample) >= 1000 && sample_wpm();
-    if (layers_changed) {
-        compact.layers = layers;
-        draw_lower();
+    compact.active_layers = state.active_layers;
+    if (update_layers(state.initial)) {
+        draw_middle();
     }
+}
+
+ZMK_DISPLAY_WIDGET_LISTENER(widget_compact_status, struct compact_status_state, compact_status_update,
+                            compact_status_get_state)
+ZMK_SUBSCRIPTION(widget_compact_status, zmk_layer_state_changed);
+ZMK_SUBSCRIPTION(widget_compact_status, zmk_endpoint_changed);
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+ZMK_SUBSCRIPTION(widget_compact_status, zmk_ble_active_profile_changed);
+#endif
+#if IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING)
+ZMK_SUBSCRIPTION(widget_compact_status, zmk_battery_state_changed);
+#endif
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+ZMK_SUBSCRIPTION(widget_compact_status, zmk_usb_conn_state_changed);
+#endif
+
+static void refresh(lv_timer_t *timer) {
+    ARG_UNUSED(timer);
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+    // ZMK emits connection events only for the active profile.
+    if (!compact.header.usb) {
+        bool profiles_changed = false;
+        const int count = MIN(ZMK_BLE_PROFILE_COUNT, PROFILE_COUNT);
+        for (int i = 0; i < count; i++) {
+            if (i != compact.header.active_profile) {
+                uint8_t style = read_profile(i, false);
+                profiles_changed |= style != compact.header.profiles[i];
+                compact.header.profiles[i] = style;
+            }
+        }
+        if (profiles_changed) {
+            draw_header();
+        }
+    }
+#endif
+    bool layers_changed = false;
+#if IS_ENABLED(CONFIG_ZMK_STUDIO)
+    // Studio can rename a layer without a layer-state event.
+    layers_changed = update_layers(false);
+#endif
+    bool wpm_changed = lv_tick_elaps(compact.last_sample) >= 1000 && sample_wpm();
     if (layers_changed || wpm_changed) {
         draw_middle();
     }
@@ -434,7 +525,13 @@ static int mount_addons(lv_obj_t *parent) {
 }
 #endif
 
-static void delete_timer(lv_event_t *event) { lv_timer_del(lv_event_get_user_data(event)); }
+static void delete_status(lv_event_t *event) {
+    compact.mounted = false;
+    lv_timer_t *timer = lv_event_get_user_data(event);
+    if (timer) {
+        lv_timer_del(timer);
+    }
+}
 
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_obj_t *obj = lv_obj_create(parent);
@@ -459,22 +556,16 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 #if MODIFIERS_HEIGHT || LOCKS_HEIGHT
     rc = mount_addons(obj);
 #endif
-    compact.header = read_header();
-    compact.layers = read_layers();
     memset(compact.wpm, 0, sizeof(compact.wpm));
     compact.next_sample = 0;
     sample_wpm();
-    draw_header();
-    draw_middle();
-    draw_lower();
 
     // LVGL runs this timer on ZMK's display queue and pauses it while the panel is idle.
     lv_timer_t *timer = lv_timer_create(refresh, 250, NULL);
-    if (!timer) {
-        return -ENOMEM;
-    }
-    lv_obj_add_event_cb(obj, delete_timer, LV_EVENT_DELETE, timer);
-    return rc;
+    lv_obj_add_event_cb(obj, delete_status, LV_EVENT_DELETE, timer);
+    compact.mounted = true;
+    widget_compact_status_init();
+    return timer ? rc : -ENOMEM;
 }
 
 lv_obj_t *zmk_widget_status_obj(struct zmk_widget_status *widget) { return widget->obj; }
