@@ -26,6 +26,7 @@
 #define RGB_HUE_RANGE 360
 #define RGB_EFFECT_COUNT 4
 
+BUILD_ASSERT(DT_NODE_EXISTS(DT_NODELABEL(rgb_ug)), "RGB overlay requires the rgb_ug node label");
 BUILD_ASSERT(CONFIG_ZMK_RGB_UNDERGLOW_SAT_STEP <= 50, "RGB overlay requires SAT_STEP <= 50");
 BUILD_ASSERT(CONFIG_ZMK_RGB_UNDERGLOW_BRT_STEP <= 50, "RGB overlay requires BRT_STEP <= 50");
 
@@ -167,6 +168,7 @@ static void sample_rgb(struct k_work *work) {
 static K_WORK_DELAYABLE_DEFINE(sample_work, sample_rgb);
 
 static bool is_rgb_adjustment(const struct zmk_behavior_binding *binding) {
+#if DT_NODE_EXISTS(DT_NODELABEL(rgb_ug))
     if (strcmp(binding->behavior_dev, DEVICE_DT_NAME(DT_NODELABEL(rgb_ug))) != 0) {
         return false;
     }
@@ -184,6 +186,10 @@ static bool is_rgb_adjustment(const struct zmk_behavior_binding *binding) {
     default:
         return false;
     }
+#else
+    (void)binding;
+    return false;
+#endif
 }
 
 static bool position_adjusts_rgb(uint8_t position) {
