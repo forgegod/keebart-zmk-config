@@ -227,7 +227,7 @@
           "label": "Base layer second from bottom",
           "kconfigSymbol": "CONFIG_SHARP_MIP_STRATA_BASE_LAYER_SECOND",
           "type": "bool",
-          "default": true
+          "default": false
         }
       ],
       "preview": {
