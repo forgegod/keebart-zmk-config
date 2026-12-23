@@ -1,5 +1,91 @@
 # Third-Party Notices
 
+The root [LICENSE](LICENSE) covers original repository contributions. Upstream
+copyright notices and license terms continue to apply to third-party files
+and artwork and must accompany their redistribution.
+
+## Sharp MIP source and artwork inventory
+
+Paths in both Sharp MIP tables are relative to `boards/shields/sharp_mip/`.
+The baseline nice!view files first entered Keebart history at
+`595bb7192ecec167b912a35dac6d1fe9ec7e9a40` as `nice_view_disp`. The ZMK
+revisions identify verified upstream sources. The reference audit below records
+the earlier review. This inventory records the material now in the repository.
+
+| File or bundled artwork | SPDX license | Copyright | Source revision |
+| --- | --- | --- | --- |
+| `widgets/art.c` (Balloon and Mountain, including rotated variants) | `MIT` | 2023 Collin Hodge, 2023 The ZMK Contributors | [ZMK nice!view artwork](https://github.com/zmkfirmware/zmk/blob/18a2b76bf085249e9d650d6664d32931c56dc7b7/app/boards/shields/nice_view/widgets/art.c) at `18a2b76bf085249e9d650d6664d32931c56dc7b7` |
+| `custom_status_screen.c`, `widgets/status.c`, `widgets/status.h`, `widgets/peripheral_status.c`, `widgets/peripheral_status.h`, `widgets/util.c`, `widgets/util.h`, `widgets/bolt.c` (charge bolt bitmap), `Kconfig.defconfig` | `MIT` | 2023 The ZMK Contributors | [ZMK nice!view custom widgets](https://github.com/zmkfirmware/zmk/commit/18a2b76bf085249e9d650d6664d32931c56dc7b7) at `18a2b76bf085249e9d650d6664d32931c56dc7b7` |
+| `Kconfig.shield`, `sharp_mip.overlay` | `MIT` | 2022 The ZMK Contributors | [ZMK nice!view shield](https://github.com/zmkfirmware/zmk/tree/edf5c0814fd3ea202e43aad2d68fd32e882a518c/app/boards/shields/nice_view), verified at `edf5c0814fd3ea202e43aad2d68fd32e882a518c` (ZMK `v0.3`) |
+| `CMakeLists.txt`, `README.md`, `sharp_mip.conf`, `sharp_mip.zmk.yml` (nice!view baseline portions) | `MIT` | 2020 The ZMK Contributors (upstream root license) | [ZMK nice!view shield](https://github.com/zmkfirmware/zmk/tree/edf5c0814fd3ea202e43aad2d68fd32e882a518c/app/boards/shields/nice_view), verified at `edf5c0814fd3ea202e43aad2d68fd32e882a518c` (ZMK `v0.3`) |
+| `widgets/art_urchin.c` (Corro frames `corro01`–`corro12`) | `MIT` | 2023 Collin Hodge, 2023 The ZMK Contributors, 2024 GPeye | `forgegod/GPeye-urchin-peripheral-animation` at `8b79464acfa8bb4c668e53049ad28b57889f2fe1` |
+| `widgets/central_styles/strata.c` (renderer and the Bluetooth, linked, unlinked, pairing, profile, active profile, battery, and charging icons) | `MIT` | 2026 am | `forgegod/am-nice-view-strata` at `e7f18e2097600fa5d8226dd572cb869d703bf487` |
+| `widgets/central_styles/strata.c` (embedded USB icon) | `MIT` | 2019 Gerrit Halfmann | Imported through Strata at `e7f18e2097600fa5d8226dd572cb869d703bf487`. The bitmap matches the [Pixelarticons USB SVG](https://github.com/halfmage/pixelarticons/blob/c7ea6a2f390dfb586e1b3c7b0fb40d7de009034b/svg/usb.svg) at `c7ea6a2f390dfb586e1b3c7b0fb40d7de009034b`. |
+| `widgets/modifiers_status.c`, `widgets/modifiers_status.h`, `widgets/hid_indicators_status.c`, `widgets/hid_indicators_status.h` (modifier and lock state and event logic) | `MIT` | 2024 The ZMK Contributors, 2024 Marcos Chow Castro | `forgegod/mctechnology17-zmk-nice-oled` at `84a98807fd97f8930859d1eb633966aaec17b72a`. The Sharp MIP widgets use their own text rendering. |
+
+### Original Sharp MIP implementations
+
+| File | SPDX license | Copyright | Keebart introduction commit and provenance |
+| --- | --- | --- | --- |
+| `src/raw_hid_telemetry.c`, `src/raw_hid_telemetry.h`, `widgets/raw_hid_status.c`, `widgets/raw_hid_status.h` | `MIT` | 2026 keebart-zmk-config Contributors | `b2c1d78fbf465a2baf6df489305be8a7b8e3ba07`. Clean-room implementation of the wire format documented from `forgegod/zzeneg-qmk-hid-host` at `fceaea1c81887fcb869662c7a62b065083166273`. |
+| `widgets/central_styles/compact.c`, `widgets/central_styles/compact.h` | `MIT` | 2026 keebart-zmk-config Contributors | `57b106f57502abde931479ed095ccca44d864601`. Clean-room implementation with original procedural artwork. |
+| `widgets/rgb_control_overlay.c`, `widgets/rgb_control_overlay.h` | `MIT` | 2026 keebart-zmk-config Contributors | `3d78bc91bae8a5edfc6bad22bf53b3c775f1ad72`. Original overlay using the ZMK RGB underglow API. |
+| `src/sharp_mip_behavior.c`, `dts/bindings/behaviors/zmk,behavior-sharp-mip-art-next.yaml` | `MIT` | 2026 The ZMK Contributors (file notices) | `8f6fb85621bbb88ad05fa8ee4b8b9bc784927756`. Runtime artwork switcher introduced in this repository. |
+
+### Other tracked attributions
+
+The board and keymap files below retain `MIT` headers crediting The ZMK
+Contributors. The copyright year is 2021 for `board.cmake` and 2020 for the
+other files in the table. The original upstream template commits are
+unrecorded. The listed SHAs identify the first tracked versions at these
+paths in Keebart history.
+
+| Board or keymap paths | Keebart revision |
+| --- | --- |
+| `boards/arm/corne_choc_pro/` files with ZMK copyright headers | `3dfcef1366beb831bc4d4240747d8ec41a6d98da` |
+| `boards/arm/piantor_pro_bt/` files with ZMK copyright headers | `cb34971a7620ca1c8fc7c51159a77bce6fb76287` |
+| `boards/arm/sofle_choc_pro/` files with ZMK copyright headers, and `config/sofle_choc_pro.keymap` | `595bb7192ecec167b912a35dac6d1fe9ec7e9a40` |
+| `config/corne_choc_pro.keymap` | `5521d77255ebec35b450c7dc2af74b961b248818` |
+| `config/piantor_pro_bt.keymap` | `23c3d738c68211c94a6a10b62f870fdf788d3b2f` |
+| `boards/arm/corne_choc_pro_5col/` and `boards/arm/piantor_pro_bt_5col/` files with ZMK copyright headers, and matching `config/*_5col.keymap` files for the two non-DE targets | `e0494d5c5ae8a69327d709d4eb8330537b2670ef` |
+| `boards/arm/corne_choc_pro_de/` and `boards/arm/corne_choc_pro_de_5col/` files with ZMK copyright headers, and their matching `config/` keymaps | `b15ec246edf38905abceb2dadacd6603ade8b7fa` |
+| `boards/arm/piantor_pro_bt_de/` and `boards/arm/sofle_choc_pro_de/` files with ZMK copyright headers, and their matching `config/` keymaps | `eb0290f016712332c2ecd66f3a92f5258e0da372` |
+| `boards/arm/sofle_choc_pro_de_art/` files with ZMK copyright headers, and `config/sofle_choc_pro_de_art.keymap` | `421ba302c42c6e1e9536b1a07712e110995b0afe` |
+
+The generated host layout files under
+`host_keymap/keymaps/sofle_choc_pro_de.keymap/` first appeared at
+`65e4a4517deb81ccf5a022a1a3a94d8ef48ec8c1`. The Windows export
+`windows/en.klc` records `(c) 2026 keymap-editor`. The exports carry no
+separate SPDX identifier or upstream generator revision.
+
+### ZMK license
+
+Verbatim text of the [ZMK root license](https://github.com/zmkfirmware/zmk/blob/edf5c0814fd3ea202e43aad2d68fd32e882a518c/LICENSE).
+
+```text
+MIT License
+
+Copyright (c) 2020 The ZMK Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## GPeye-urchin-peripheral-animation (`boards/shields/sharp_mip/widgets/art_urchin.c`)
 
 Ported from `forgegod/GPeye-urchin-peripheral-animation` at commit `8b79464acfa8bb4c668e53049ad28b57889f2fe1`.

@@ -396,3 +396,8 @@ node --test tests/records-evidence.test.mjs
 
 Firmware builds remain [`.github/workflows/build.yml`](.github/workflows/build.yml).
 
+## License
+
+Original repository contributions are covered by the MIT [LICENSE](LICENSE).
+Third-party code and artwork retain their upstream notices. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and source revisions.
