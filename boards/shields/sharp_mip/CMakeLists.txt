@@ -7,6 +7,9 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_SHARP_MIP_WIDGET_STATUS)
 
   if(NOT CONFIG_ZMK_SPLIT OR CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
     zephyr_library_sources(widgets/status.c)
+    # Register in app before ZMK adds keymap.c, so layer lookup sees the press-time state.
+    target_sources_ifdef(CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY app PRIVATE
+                         ${CMAKE_CURRENT_SOURCE_DIR}/widgets/rgb_control_overlay.c)
   else()
     zephyr_library_sources(widgets/art.c)
     if(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP OR CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
