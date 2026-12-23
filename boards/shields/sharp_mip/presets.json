@@ -431,7 +431,7 @@
       "label": "Modifiers",
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_MODIFIERS",
       "defaultEnabled": false,
-      "implemented": false,
+      "implemented": true,
       "compatibleStyles": [
         "default",
         "compact"
@@ -452,7 +452,7 @@
       "label": "HID Lock Indicators",
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS",
       "defaultEnabled": false,
-      "implemented": false,
+      "implemented": true,
       "compatibleStyles": [
         "default",
         "compact"

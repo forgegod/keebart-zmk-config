@@ -26,6 +26,29 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/keymap.h>
 #include <zmk/wpm.h>
 
+#define STATUS_HAS_ADDONS (IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_MODIFIERS) ||                         \
+                           IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS))
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_MODIFIERS)
+#include "modifiers_status.h"
+static struct zmk_widget_modifiers_status modifiers_widget;
+#define MODIFIERS_HEIGHT SHARP_MIP_MODIFIERS_ROW_HEIGHT
+#else
+#define MODIFIERS_HEIGHT 0
+#endif
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS)
+#include "hid_indicators_status.h"
+static struct zmk_widget_hid_indicators_status hid_indicators_widget;
+#define HID_INDICATORS_HEIGHT SHARP_MIP_HID_INDICATORS_ROW_HEIGHT
+#else
+#define HID_INDICATORS_HEIGHT 0
+#endif
+
+#define STATUS_WIDTH 160 // Panel coordinates (landscape addressed).
+#define ADDON_HEIGHT (MODIFIERS_HEIGHT + HID_INDICATORS_HEIGHT)
+#define PROFILE_HEIGHT (CANVAS_SIZE - ADDON_HEIGHT)
+
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 struct output_status_state {
@@ -125,6 +148,27 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
 static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 1);
 
+#if STATUS_HAS_ADDONS
+    canvas = lv_obj_get_child(canvas, 0);
+    const int radius = 10;
+    const int fill_radius = 7;
+    const int label_offset = 8;
+    const lv_font_t *font = &lv_font_montserrat_14;
+    const lv_point_t circles[] = {
+        {12, PROFILE_HEIGHT / 2 - 11}, {34, PROFILE_HEIGHT / 2 - 11},
+        {56, PROFILE_HEIGHT / 2 - 11}, {23, PROFILE_HEIGHT / 2 + 11},
+        {45, PROFILE_HEIGHT / 2 + 11},
+    };
+#else
+    const int radius = 13;
+    const int fill_radius = 9;
+    const int label_offset = 10;
+    const lv_font_t *font = &lv_font_montserrat_18;
+    const lv_point_t circles[] = {
+        {13, 13}, {55, 13}, {34, 34}, {13, 55}, {55, 55},
+    };
+#endif
+
     lv_draw_rect_dsc_t rect_black_dsc;
     init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
     lv_draw_rect_dsc_t rect_white_dsc;
@@ -132,34 +176,28 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     lv_draw_arc_dsc_t arc_dsc;
     init_arc_dsc(&arc_dsc, LVGL_FOREGROUND, 2);
     lv_draw_arc_dsc_t arc_dsc_filled;
-    init_arc_dsc(&arc_dsc_filled, LVGL_FOREGROUND, 9);
+    init_arc_dsc(&arc_dsc_filled, LVGL_FOREGROUND, fill_radius);
     lv_draw_label_dsc_t label_dsc;
-    init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_CENTER);
+    init_label_dsc(&label_dsc, LVGL_FOREGROUND, font, LV_TEXT_ALIGN_CENTER);
     lv_draw_label_dsc_t label_dsc_black;
-    init_label_dsc(&label_dsc_black, LVGL_BACKGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_CENTER);
+    init_label_dsc(&label_dsc_black, LVGL_BACKGROUND, font, LV_TEXT_ALIGN_CENTER);
 
     // Fill background
     lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
 
-    // Draw circles
-    int circle_offsets[5][2] = {
-        {13, 13}, {55, 13}, {34, 34}, {13, 55}, {55, 55},
-    };
-
     for (int i = 0; i < 5; i++) {
         bool selected = i == state->active_profile_index;
 
-        lv_canvas_draw_arc(canvas, circle_offsets[i][0], circle_offsets[i][1], 13, 0, 360,
-                           &arc_dsc);
+        lv_canvas_draw_arc(canvas, circles[i].x, circles[i].y, radius, 0, 360, &arc_dsc);
 
         if (selected) {
-            lv_canvas_draw_arc(canvas, circle_offsets[i][0], circle_offsets[i][1], 9, 0, 359,
+            lv_canvas_draw_arc(canvas, circles[i].x, circles[i].y, fill_radius, 0, 359,
                                &arc_dsc_filled);
         }
 
         char label[2];
         snprintf(label, sizeof(label), "%d", i + 1);
-        lv_canvas_draw_text(canvas, circle_offsets[i][0] - 8, circle_offsets[i][1] - 10, 16,
+        lv_canvas_draw_text(canvas, circles[i].x - 8, circles[i].y - label_offset, 16,
                             (selected ? &label_dsc_black : &label_dsc), label);
     }
 
@@ -210,7 +248,7 @@ static void battery_status_update_cb(struct battery_status_state state) {
 }
 
 static struct battery_status_state battery_status_get_state(const zmk_event_t *eh) {
-    const struct zmk_battery_state_changed *ev = as_zmk_battery_state_changed(eh);
+    const struct zmk_battery_state_changed *ev = eh ? as_zmk_battery_state_changed(eh) : NULL;
 
     return (struct battery_status_state){
         .level = (ev != NULL) ? ev->state_of_charge : zmk_battery_state_of_charge(),
@@ -319,18 +357,50 @@ int middle_pos = 24;
 int bottom_pos = -44;
 #endif
 
+#if STATUS_HAS_ADDONS
+static void align_addon_row(lv_obj_t *obj, lv_coord_t y, lv_coord_t height) {
+    const lv_coord_t x = IS_ENABLED(CONFIG_SHARP_MIP_ROTATE_180) ? y : STATUS_WIDTH - y - height;
+    lv_obj_align(obj, LV_ALIGN_TOP_LEFT, x, 0);
+}
+#endif
+
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
-    lv_obj_set_size(widget->obj, 160, 68);
+    lv_obj_set_size(widget->obj, STATUS_WIDTH, CANVAS_SIZE);
     lv_obj_t *top = lv_canvas_create(widget->obj);
     lv_obj_align(top, LV_ALIGN_TOP_LEFT, top_pos, 0);
     lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+#if STATUS_HAS_ADDONS
+    // Clip the unused end of the square profile canvas before placing the add-on rows.
+    lv_obj_t *profile_clip = lv_obj_create(widget->obj);
+    lv_obj_remove_style_all(profile_clip);
+    lv_obj_set_size(profile_clip, PROFILE_HEIGHT, CANVAS_SIZE);
+    lv_obj_clear_flag(profile_clip, LV_OBJ_FLAG_SCROLLABLE);
+    align_addon_row(profile_clip, CANVAS_SIZE, PROFILE_HEIGHT);
+    lv_obj_t *middle = lv_canvas_create(profile_clip);
+    lv_obj_align(middle, LV_ALIGN_TOP_LEFT,
+                 IS_ENABLED(CONFIG_SHARP_MIP_ROTATE_180) ? 0 : -ADDON_HEIGHT, 0);
+#else
     lv_obj_t *middle = lv_canvas_create(widget->obj);
     lv_obj_align(middle, LV_ALIGN_TOP_LEFT, middle_pos, 0);
+#endif
     lv_canvas_set_buffer(middle, widget->cbuf2, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
     lv_obj_t *bottom = lv_canvas_create(widget->obj);
     lv_obj_align(bottom, LV_ALIGN_TOP_LEFT, bottom_pos, 0);
     lv_canvas_set_buffer(bottom, widget->cbuf3, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_MODIFIERS)
+    if (zmk_widget_modifiers_status_init(&modifiers_widget, widget->obj) == 0) {
+        align_addon_row(zmk_widget_modifiers_status_obj(&modifiers_widget),
+                        CANVAS_SIZE + PROFILE_HEIGHT, MODIFIERS_HEIGHT);
+    }
+#endif
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS)
+    if (zmk_widget_hid_indicators_status_init(&hid_indicators_widget, widget->obj) == 0) {
+        align_addon_row(zmk_widget_hid_indicators_status_obj(&hid_indicators_widget),
+                        2 * CANVAS_SIZE - HID_INDICATORS_HEIGHT, HID_INDICATORS_HEIGHT);
+    }
+#endif
 
     sys_slist_append(&widgets, &widget->node);
     widget_battery_status_init();

@@ -114,6 +114,24 @@ config SHARP_MIP_STRATA_BASE_LAYER_SECOND
     depends on SHARP_MIP_CENTRAL_STYLE_STRATA
     default n
 
+config SHARP_MIP_CENTRAL_MODIFIERS
+    bool "Show held and sticky keyboard modifiers on Sharp MIP"
+    depends on SHARP_MIP_WIDGET_STATUS && SHARP_MIP_CENTRAL_STYLE_DEFAULT
+    select LV_FONT_UNSCII_8
+    default n
+
+config SHARP_MIP_CENTRAL_MODIFIERS_MAC_STYLE
+    bool "Use Mac-style modifier labels on Sharp MIP"
+    depends on SHARP_MIP_CENTRAL_MODIFIERS
+    default n
+
+config SHARP_MIP_CENTRAL_HID_INDICATORS
+    bool "Show host Caps, Num, and Scroll Lock state on Sharp MIP"
+    depends on SHARP_MIP_WIDGET_STATUS && SHARP_MIP_CENTRAL_STYLE_DEFAULT
+    select ZMK_HID_INDICATORS
+    select LV_FONT_UNSCII_8
+    default n
+
 config SHARP_MIP_WIDGET_STATUS
     select LV_FONT_MONTSERRAT_18 if SHARP_MIP_CENTRAL_STYLE_DEFAULT
     select LV_FONT_MONTSERRAT_14 if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
