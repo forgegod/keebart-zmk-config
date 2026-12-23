@@ -218,14 +218,14 @@
       "id": "strata",
       "label": "Strata",
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_STYLE_STRATA",
-      "implemented": false,
+      "implemented": true,
       "usesWpm": false,
       "compatibleAddons": [],
       "options": [
         {
           "id": "base_layer_second",
           "label": "Base layer second from bottom",
-          "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_STRATA_BASE_LAYER_SECOND",
+          "kconfigSymbol": "CONFIG_SHARP_MIP_STRATA_BASE_LAYER_SECOND",
           "type": "bool",
           "default": true
         }
@@ -261,14 +261,14 @@
         {
           "id": "wpm_fixed_range",
           "label": "Fixed WPM range",
-          "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_GEM_WPM_FIXED_RANGE",
+          "kconfigSymbol": "CONFIG_SHARP_MIP_GEM_WPM_FIXED_RANGE",
           "type": "bool",
           "default": true
         },
         {
           "id": "wpm_fixed_range_max",
           "label": "Fixed WPM maximum",
-          "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_GEM_WPM_FIXED_RANGE_MAX",
+          "kconfigSymbol": "CONFIG_SHARP_MIP_GEM_WPM_FIXED_RANGE_MAX",
           "type": "int",
           "default": 100
         }
@@ -349,6 +349,13 @@
           "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_ELEMENTAL_ANIMATION_FRAME_MS",
           "type": "int",
           "default": 250
+        },
+        {
+          "id": "capitalization",
+          "label": "Uppercase layer name",
+          "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_ELEMENTAL_CAPITALIZATION",
+          "type": "bool",
+          "default": false
         },
         {
           "id": "outline",
@@ -492,6 +499,13 @@
           "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_RAW_HID_LAYOUT",
           "type": "bool",
           "default": true
+        },
+        {
+          "id": "layouts",
+          "label": "Host input layout names",
+          "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_RAW_HID_LAYOUTS",
+          "type": "string",
+          "default": "EN,DE"
         },
         {
           "id": "weather",

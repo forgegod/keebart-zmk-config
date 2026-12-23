@@ -97,11 +97,28 @@ config SHARP_MIP_RUNTIME_ART_ANIM
 
 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 
+choice SHARP_MIP_CENTRAL_STYLE
+    prompt "Sharp MIP central status screen style"
+    default SHARP_MIP_CENTRAL_STYLE_DEFAULT
+
+config SHARP_MIP_CENTRAL_STYLE_DEFAULT
+    bool "Default central status screen"
+
+config SHARP_MIP_CENTRAL_STYLE_STRATA
+    bool "Strata pixel-crisp vertical tile stack"
+
+endchoice
+
+config SHARP_MIP_STRATA_BASE_LAYER_SECOND
+    bool "Place base layer second in Strata tile stack"
+    depends on SHARP_MIP_CENTRAL_STYLE_STRATA
+    default n
+
 config SHARP_MIP_WIDGET_STATUS
-    select LV_FONT_MONTSERRAT_18
-    select LV_FONT_MONTSERRAT_14
-    select LV_FONT_UNSCII_8
-    select ZMK_WPM
+    select LV_FONT_MONTSERRAT_18 if SHARP_MIP_CENTRAL_STYLE_DEFAULT
+    select LV_FONT_MONTSERRAT_14 if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
+    select LV_FONT_UNSCII_8 if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
+    select ZMK_WPM if SHARP_MIP_CENTRAL_STYLE_DEFAULT
 
 endif # !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 
