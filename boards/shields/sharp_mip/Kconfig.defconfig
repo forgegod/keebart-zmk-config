@@ -42,6 +42,18 @@ config SHARP_MIP_WIDGET_INVERTED
 config SHARP_MIP_ROTATE_180
     bool "Rotate Sharp MIP display 180 degrees"
 
+config SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
+    bool "Show Sharp MIP overlay for RGB adjustments"
+    depends on ZMK_RGB_UNDERGLOW && (!ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL)
+    depends on ZMK_DISPLAY && ZMK_DISPLAY_STATUS_SCREEN_CUSTOM && SHARP_MIP_WIDGET_STATUS
+    default n
+
+config SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY_TIMEOUT_MS
+    int "Sharp MIP RGB overlay inactivity timeout (ms)"
+    depends on SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
+    range 500 10000
+    default 2000
+
 choice SHARP_MIP_DISPLAY_PRESET
     prompt "Sharp MIP peripheral display preset"
     default SHARP_MIP_DISPLAY_PRESET_RANDOM_BOOT
