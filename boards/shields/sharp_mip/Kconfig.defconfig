@@ -26,6 +26,8 @@ endchoice
 
 config LV_Z_MEM_POOL_SIZE
     default 8192 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM && (SHARP_MIP_CENTRAL_STYLE_COMPACT || SHARP_MIP_CENTRAL_MODIFIERS || SHARP_MIP_CENTRAL_HID_INDICATORS)
+    # Allow for the screen, three canvases, and LVGL allocator overhead at mount.
+    default 8192 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM && (SHARP_MIP_CENTRAL_STYLE_WPM_GAUGE || SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL || SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE)
     default 4096 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
 
 config ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
@@ -111,7 +113,29 @@ config SHARP_MIP_CENTRAL_STYLE_STRATA
 config SHARP_MIP_CENTRAL_STYLE_COMPACT
     bool "Compact battery, Bluetooth, WPM, and layer stack"
 
+config SHARP_MIP_CENTRAL_STYLE_WPM_GAUGE
+    bool "Clean-room WPM gauge and chart (CC0 Pixel Operator Mono)"
+    select ZMK_WPM
+
+config SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL
+    bool "Clean-room battery- and layer-first layout (CC0 Pixel Operator Mono Bold)"
+
+config SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE
+    bool "Clean-room bold vertical typography with procedural dither background"
+    select LV_FONT_MONTSERRAT_14 if SHARP_MIP_WIDGET_STATUS
+    select LV_FONT_UNSCII_8 if SHARP_MIP_WIDGET_STATUS
+
 endchoice
+
+config SHARP_MIP_BATTERY_MINIMAL_HIDE_BASE_LAYER
+    bool "Hide the base layer and unnamed layers in Battery Minimal"
+    default n
+    depends on SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL
+
+config SHARP_MIP_BOLD_TYPE_DITHER_BG
+    bool "Show the procedural dither background in Bold Type"
+    default y
+    depends on SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE
 
 config SHARP_MIP_STRATA_BASE_LAYER_SECOND
     bool "Place base layer second in Strata tile stack"

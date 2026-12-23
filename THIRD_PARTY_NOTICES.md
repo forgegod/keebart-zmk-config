@@ -32,6 +32,42 @@ the earlier review. This inventory records the material now in the repository.
 | `widgets/rgb_control_overlay.c`, `widgets/rgb_control_overlay.h` | `MIT` | 2026 keebart-zmk-config Contributors | `3d78bc91bae8a5edfc6bad22bf53b3c775f1ad72`. Original overlay using the ZMK RGB underglow API. |
 | `src/sharp_mip_behavior.c`, `dts/bindings/behaviors/zmk,behavior-sharp-mip-art-next.yaml` | `MIT` | 2026 The ZMK Contributors (file notices) | `8f6fb85621bbb88ad05fa8ee4b8b9bc784927756`. Runtime artwork switcher introduced in this repository. |
 
+### Pixel Operator fonts
+
+The two CC0-1.0 font conversions supply the glyphs for WPM Gauge and Battery
+Minimal. The three alternative styles draw their layouts and indicators
+procedurally. Bold Type uses LVGL’s built-in fonts.
+
+**Pixel Operator Mono** is bundled at `widgets/central_styles/fonts/pixel_operator_mono.c` from `forgegod/M165437-nice-view-gem` at `7794ebf7f75d7e16cb05240bcffe6c5a45ef5b44`.
+
+```c
+/*******************************************************************************
+ * Size: 16 px
+ * Bpp: 1
+ * Opts: --font PixelOperatorMono.ttf --size 16 --format lvgl --bpp 1 --range 0x20-0x7F
+ *--no-compress -o pixel_operator_mono.c
+ *
+ * Released by Jayvee Enaguas (HarvettFox96) <harvettfox96 [at] protonmail [dot] com>
+ * licensed under a Creative Commons Zero (CC0) 1.0 <https://creativecommons.org/licenses/zero/1.0/>
+ * (c) 2009-2018.
+ ******************************************************************************/
+```
+
+**Pixel Operator Mono Bold** is bundled at `widgets/central_styles/fonts/pixel_operator_mono_bold.c` from `forgegod/infely-nice-view-battery` at `a9ebccd6309e21525577dc35fea4eb107bda7cd1`.
+
+```c
+/*******************************************************************************
+ * Size: 16 px
+ * Bpp: 1
+ * Opts: --bpp 1 --size 16 --no-compress --font PixelOperatorMono-Bold.ttf
+ *       --range 0x20-0x7F --format lvgl -o font.c
+ *
+ * Released by Jayvee Enaguas (HarvettFox96) <harvettfox96 [at] protonmail [dot] com>
+ * licensed under a Creative Commons Zero (CC0) 1.0 <https://creativecommons.org/licenses/zero/1.0/>
+ * (c) 2009-2018.
+ ******************************************************************************/
+```
+
 ### Other tracked attributions
 
 The board and keymap files below retain `MIT` headers crediting The ZMK
