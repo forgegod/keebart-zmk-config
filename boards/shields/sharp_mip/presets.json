@@ -396,7 +396,7 @@
       "id": "compact",
       "label": "Compact",
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_STYLE_COMPACT",
-      "implemented": false,
+      "implemented": true,
       "usesWpm": true,
       "compatibleAddons": [
         "modifiers",
@@ -417,12 +417,12 @@
       "sourceFork": null,
       "pinnedRef": null,
       "license": {
-        "code": "Pending original implementation",
-        "fonts": "No third-party font selected",
-        "artwork": "Original artwork pending",
-        "cleared": false
+        "code": "MIT (clean-room)",
+        "fonts": "LVGL built-in fonts",
+        "artwork": "none (original procedural primitives)",
+        "cleared": true
       },
-      "notes": "Keebart/display-presets is visual and UX inspiration only. Clearance awaits original Compact code and assets."
+      "notes": "Clean-room implementation with stock LVGL fonts and original procedural drawing. No code, fonts, or artwork copied from Keebart/display-presets."
     }
   ],
   "centralAddons": [

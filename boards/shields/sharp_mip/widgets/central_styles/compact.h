@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+
+#pragma once
+
+#define SHARP_MIP_COMPACT_WIDTH 68
+#define SHARP_MIP_COMPACT_HEIGHT 160
+#define SHARP_MIP_COMPACT_PROFILE_COUNT 5
+#define SHARP_MIP_COMPACT_WPM_SAMPLES 12
