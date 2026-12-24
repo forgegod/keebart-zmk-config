@@ -156,3 +156,9 @@ include:
     shield: sharp_mip
     cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE=y
     artifact-name: sofle_choc_pro_de_left_bold_type
+
+  - board: sofle_choc_pro_de_left
+    snippet: studio-rpc-usb-uart
+    shield: sharp_mip
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH=y -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST=y
+    artifact-name: sofle_choc_pro_de_left_style_switch

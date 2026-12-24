@@ -89,7 +89,11 @@ static void update_status(struct portrait_status state) {
 
 PORTRAIT_STATUS_LISTENER(bold_type_status, update_status)
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
+int sharp_mip_style_bold_type_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#else
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#endif
     const int heights[] = {LAYER_HEIGHT, BATTERY_HEIGHT, LINK_HEIGHT};
     int rc = portrait_mount(widget, parent, bands, heights);
     if (rc) {
@@ -103,4 +107,6 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     return 0;
 }
 
+#if !IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
 lv_obj_t *zmk_widget_status_obj(struct zmk_widget_status *widget) { return widget->obj; }
+#endif

@@ -533,7 +533,11 @@ static void delete_status(lv_event_t *event) {
     }
 }
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
+int sharp_mip_style_compact_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#else
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#endif
     lv_obj_t *obj = lv_obj_create(parent);
     widget->obj = obj;
     if (!obj) {
@@ -568,4 +572,6 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     return timer ? rc : -ENOMEM;
 }
 
+#if !IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
 lv_obj_t *zmk_widget_status_obj(struct zmk_widget_status *widget) { return widget->obj; }
+#endif

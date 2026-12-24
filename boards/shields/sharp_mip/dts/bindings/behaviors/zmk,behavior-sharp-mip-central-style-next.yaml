@@ -1,0 +1,8 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: Cycle central Sharp MIP status screen style through compiled cleared styles.
+
+compatible: "zmk,behavior-sharp-mip-central-style-next"
+
+include: zero_param.yaml

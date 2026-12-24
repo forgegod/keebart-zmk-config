@@ -1,0 +1,14 @@
+/*
+ * Opt-in runtime central status style switcher behavior for sharp_mip.
+ * Include this file in a keymap when CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH=y.
+ * Node name stays within ZMK v0.3's 8-character split behavior name limit.
+ */
+
+/ {
+    behaviors {
+        sharp_mip_central_style_next: csty_nxt {
+            compatible = "zmk,behavior-sharp-mip-central-style-next";
+            #binding-cells = <0>;
+        };
+    };
+};

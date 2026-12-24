@@ -128,6 +128,22 @@ A valid saved selection takes priority on boot. Otherwise the preset selects bal
 
 *(Historical comparison table from `0d2cc59`. `build.yaml` now ships only the combined `SWITCH=y, PERSIST=y, ANIM=y` edition as `sofle_choc_pro_de_art_right.uf2`. Operator verified `1c57b85` on hardware: `RAISE + G` switches across all 3 themes — balloon, mountain, and 12-frame Urchin loop.)*
 
+## Runtime Central Style Switcher
+
+Bind `&sharp_mip_central_style_next` without arguments. The behavior uses `BEHAVIOR_LOCALITY_CENTRAL`, so it executes locally on the central half without split BLE traffic. Each press runs on `zmk_display_work_q()`, unmounts the active style (running `LV_EVENT_DELETE` to remove event-list nodes and delete timers), clears `status_widget.state`, and mounts the next cleared central style inside a fixed `160x68` container. All six styles reuse the three static canvas buffers inside `struct zmk_widget_status`, keeping `sharp_mip_rgb_control_overlay` intact above the container.
+
+| Kconfig option | Default | Effect |
+| --- | --- | --- |
+| `CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH` | `n` | Compiles all six cleared central styles (`0` default, `1` strata, `2` compact, `3` wpm_gauge, `4` battery_minimal, `5` bold_type) and enables `&sharp_mip_central_style_next`. Selects `LV_FONT_MONTSERRAT_18`, `LV_FONT_MONTSERRAT_14`, `LV_FONT_UNSCII_8`, and `ZMK_WPM`, and defaults `LV_Z_MEM_POOL_SIZE` to `8192`. |
+| `CONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST` | `n` | Requires the switcher and `SETTINGS`. Persists the central one-byte index to `sharp_mip/style/idx` one second after the last press. Boot and restore never write flash. |
+
+- **Fail-closed styles:** `gem`, `battery`, `elemental`, and `central_bongo_cat` remain excluded from the cycle.
+- **Separate persistence:** `sharp_mip/style/idx` is independent of peripheral `sharp_mip/art/idx` and `&sharp_mip_art_next`.
+- **Boot default:** A valid saved index takes priority on boot; otherwise the build-time `CONFIG_SHARP_MIP_CENTRAL_STYLE_*` choice selects the initial style.
+- **Devicetree binding:** `boards/shields/sharp_mip/dts/bindings/behaviors/zmk,behavior-sharp-mip-central-style-next.yaml` (`compatible = "zmk,behavior-sharp-mip-central-style-next"`, `#binding-cells = <0>`).
+- **Opt-in DTSI node:** Include `<behaviors/sharp_mip_central_style_next.dtsi>` in a keymap to define `sharp_mip_central_style_next: csty_nxt` (8-character node name, matching ZMK v0.3's `ZMK_SPLIT_RUN_BEHAVIOR_DEV_LEN` limit).
+- **Hardware verification:** Pending physical Sofle Choc Pro BT DE central test after CI builds `sofle_choc_pro_de_left_style_switch`.
+
 ## Verification
 
 ```bash

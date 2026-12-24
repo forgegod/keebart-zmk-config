@@ -339,7 +339,7 @@ static void wpm_status_update_cb(struct wpm_status_state state) {
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_wpm_status(widget, state); }
 }
 
-struct wpm_status_state wpm_status_get_state(const zmk_event_t *eh) {
+static struct wpm_status_state wpm_status_get_state(const zmk_event_t *eh) {
     return (struct wpm_status_state){.wpm = zmk_wpm_get_state()};
 };
 
@@ -348,13 +348,13 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_wpm_status, struct wpm_status_state, wpm_stat
 ZMK_SUBSCRIPTION(widget_wpm_status, zmk_wpm_state_changed);
 
 #ifdef CONFIG_SHARP_MIP_ROTATE_180 // sets positions for default and flipped canvases
-int top_pos = 0;
-int middle_pos = 68;
-int bottom_pos = 136;
+static int top_pos = 0;
+static int middle_pos = 68;
+static int bottom_pos = 136;
 #else
-int top_pos = 92;
-int middle_pos = 24;
-int bottom_pos = -44;
+static int top_pos = 92;
+static int middle_pos = 24;
+static int bottom_pos = -44;
 #endif
 
 #if STATUS_HAS_ADDONS
@@ -364,7 +364,17 @@ static void align_addon_row(lv_obj_t *obj, lv_coord_t y, lv_coord_t height) {
 }
 #endif
 
+static void status_deleted(lv_event_t *event) {
+    struct zmk_widget_status *widget = lv_event_get_user_data(event);
+    sys_slist_find_and_remove(&widgets, &widget->node);
+    widget->obj = NULL;
+}
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
+int sharp_mip_style_default_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#else
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#endif
     widget->obj = lv_obj_create(parent);
     lv_obj_set_size(widget->obj, STATUS_WIDTH, CANVAS_SIZE);
     lv_obj_t *top = lv_canvas_create(widget->obj);
@@ -402,6 +412,7 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     }
 #endif
 
+    lv_obj_add_event_cb(widget->obj, status_deleted, LV_EVENT_DELETE, widget);
     sys_slist_append(&widgets, &widget->node);
     widget_battery_status_init();
     widget_output_status_init();
@@ -411,4 +422,6 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     return 0;
 }
 
+#if !IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
 lv_obj_t *zmk_widget_status_obj(struct zmk_widget_status *widget) { return widget->obj; }
+#endif

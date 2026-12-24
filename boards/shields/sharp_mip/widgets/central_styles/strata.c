@@ -363,7 +363,17 @@ ZMK_SUBSCRIPTION(sharp_mip_strata, zmk_usb_conn_state_changed);
 ZMK_SUBSCRIPTION(sharp_mip_strata, zmk_ble_active_profile_changed);
 #endif
 
+static void strata_deleted(lv_event_t *event) {
+    struct zmk_widget_status *widget = lv_event_get_user_data(event);
+    sys_slist_find_and_remove(&widgets, &widget->node);
+    widget->obj = NULL;
+}
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
+int sharp_mip_style_strata_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#else
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#endif
     widget->obj = lv_canvas_create(parent);
     lv_obj_remove_style_all(widget->obj);
     lv_canvas_set_buffer(widget->obj, widget->cbuf, PANEL_WIDTH, PANEL_HEIGHT,
@@ -371,9 +381,12 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_canvas_set_palette(widget->obj, 0, LVGL_BACKGROUND);
     lv_canvas_set_palette(widget->obj, 1, LVGL_FOREGROUND);
 
+    lv_obj_add_event_cb(widget->obj, strata_deleted, LV_EVENT_DELETE, widget);
     sys_slist_append(&widgets, &widget->node);
     sharp_mip_strata_init();
     return 0;
 }
 
+#if !IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
 lv_obj_t *zmk_widget_status_obj(struct zmk_widget_status *widget) { return widget->obj; }
+#endif
