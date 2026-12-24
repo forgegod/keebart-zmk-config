@@ -191,7 +191,8 @@
       "compatibleAddons": [
         "modifiers",
         "hid_indicators",
-        "raw_hid_telemetry"
+        "raw_hid_telemetry",
+        "rgb_control_overlay"
       ],
       "options": [],
       "preview": {
@@ -220,7 +221,9 @@
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_STYLE_STRATA",
       "implemented": true,
       "usesWpm": false,
-      "compatibleAddons": [],
+      "compatibleAddons": [
+        "rgb_control_overlay"
+      ],
       "options": [
         {
           "id": "base_layer_second",
@@ -401,7 +404,8 @@
       "compatibleAddons": [
         "modifiers",
         "hid_indicators",
-        "raw_hid_telemetry"
+        "raw_hid_telemetry",
+        "rgb_control_overlay"
       ],
       "options": [],
       "preview": {
@@ -430,7 +434,9 @@
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_STYLE_WPM_GAUGE",
       "implemented": true,
       "usesWpm": true,
-      "compatibleAddons": [],
+      "compatibleAddons": [
+        "rgb_control_overlay"
+      ],
       "options": [],
       "preview": null,
       "supportsInvert": true,
@@ -453,7 +459,9 @@
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL",
       "implemented": true,
       "usesWpm": false,
-      "compatibleAddons": [],
+      "compatibleAddons": [
+        "rgb_control_overlay"
+      ],
       "options": [
         {
           "id": "hide_base_layer",
@@ -484,7 +492,9 @@
       "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE",
       "implemented": true,
       "usesWpm": false,
-      "compatibleAddons": [],
+      "compatibleAddons": [
+        "rgb_control_overlay"
+      ],
       "options": [
         {
           "id": "dither_bg",
@@ -623,6 +633,41 @@
         "cleared": true
       },
       "notes": "Clean-room USB HID telemetry against the MIT qmk-hid-host wire format (no code reused from mctechnology17, zmk-raw-hid, or zmk-hid-io). Widget code exists but is not yet mounted by any central style; requires owner confirmation of the AGENTS.md USB rule exception before enabling in build.yaml."
+    },
+    {
+      "id": "rgb_control_overlay",
+      "label": "RGB Control Overlay",
+      "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY",
+      "defaultEnabled": false,
+      "implemented": true,
+      "compatibleStyles": [
+        "default",
+        "strata",
+        "compact",
+        "wpm_gauge",
+        "battery_minimal",
+        "bold_type"
+      ],
+      "subOptions": [
+        {
+          "id": "timeout_ms",
+          "label": "Overlay inactivity timeout (ms)",
+          "kconfigSymbol": "CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY_TIMEOUT_MS",
+          "type": "int",
+          "default": 2000,
+          "min": 500,
+          "max": 10000
+        }
+      ],
+      "sourceFork": null,
+      "pinnedRef": null,
+      "license": {
+        "code": "MIT",
+        "fonts": "LVGL built-in Montserrat and Unscii",
+        "artwork": "Original procedural drawing",
+        "cleared": true
+      },
+      "notes": "Requires ZMK_RGB_UNDERGLOW. Option A wakes the overlay only on direct &rgb_ug bindings for effect, hue, saturation, and brightness (H/S/B). SPD is omitted."
     }
   ]
 }
