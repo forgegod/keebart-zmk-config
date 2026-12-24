@@ -142,7 +142,7 @@ Bind `&sharp_mip_central_style_next` without arguments. The behavior uses `BEHAV
 - **Boot default:** A valid saved index takes priority on boot; otherwise the build-time `CONFIG_SHARP_MIP_CENTRAL_STYLE_*` choice selects the initial style.
 - **Devicetree binding:** `boards/shields/sharp_mip/dts/bindings/behaviors/zmk,behavior-sharp-mip-central-style-next.yaml` (`compatible = "zmk,behavior-sharp-mip-central-style-next"`, `#binding-cells = <0>`).
 - **Opt-in DTSI node:** Include `<behaviors/sharp_mip_central_style_next.dtsi>` in a keymap to define `sharp_mip_central_style_next: csty_nxt` (8-character node name, matching ZMK v0.3's `ZMK_SPLIT_RUN_BEHAVIOR_DEV_LEN` limit).
-- **Hardware verification:** `sofle_choc_pro_de_art_left` binds `RAISE + F` to `&sharp_mip_central_style_next` (alongside `RAISE + G` for `&sharp_mip_art_next`) with `CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH=y` and `CONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST=y`. Physical button-cycling verification pending rebuilt `sofle_choc_pro_de_art_left.uf2`.
+- **Hardware verification:** **Passed** on physical Sofle Choc Pro BT DE (`5094a73`, CI run `51543384314`). Operator flashed both `sofle_choc_pro_de_art_left.uf2` and `sofle_choc_pro_de_art_right.uf2` and confirmed `RAISE + F` (6 central styles) and `RAISE + G` (3 peripheral art themes) work as expected.
 
 ## Verification
 
