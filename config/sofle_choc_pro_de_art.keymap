@@ -11,6 +11,7 @@
 #include <dt-bindings/zmk/rgb.h>
 #include <behaviors/unicode.dtsi>
 #include <behaviors/sharp_mip_art_next.dtsi>
+#include <behaviors/sharp_mip_central_style_next.dtsi>
 
 #define BASE 0
 #define LOWER 1
@@ -77,18 +78,19 @@
         raise_layer {
             display-name = "raise";
 
+            // RAISE + F (left home row) invokes &sharp_mip_central_style_next.
             // RAISE + G (left home row index) invokes &sharp_mip_art_next.
             // ------------------------------------------------------------------------------------------------------------
             // | BTCLR | BT1  | BT2  |  BT3  |  BT4  |  BT5 |                |      |      |       |      |       |       |
             // |       | INS  | PSCR | GUI   |       |      |                | PGUP |      |   ^   |      |       |       |
-            // |       | ALT  | CTRL | SHIFT |       | ARTN |                | PGDN |   <- |   v   |  ->  |  DEL  | BKSPC |
+            // |       | ALT  | CTRL | SHIFT | STYN  | ARTN |                | PGDN |   <- |   v   |  ->  |  DEL  | BKSPC |
             // |       | UNDO | CUT  | COPY  | PASTE |      |      |  |      |      |      |       |      |       |       |
             //                |      |       |       |      |      |  |      |      |      |       |      |
 
             bindings = <
 &bt BT_CLR         &bt BT_SEL 0     &bt BT_SEL 1     &bt BT_SEL 2      &bt BT_SEL 3     &bt BT_SEL 4                                  &trans    &trans        &trans      &trans        &trans        &uc UC_DE_SS   
 &trans             &trans           &kp PSCRN        &uc UC_CURR_EURO  &trans           &trans           &kp HOME                               &trans        &kp UP      &trans        &kp N0        &uc UC_DE_UE   
-&trans             &trans           &trans           &trans            &trans           &sharp_mip_art_next &kp END                             &kp LEFT      &kp DOWN    &kp RIGHT     &uc UC_DE_OE  &uc UC_DE_AE   
+&trans             &trans           &trans           &trans            &sharp_mip_central_style_next &sharp_mip_art_next &kp END                             &kp LEFT      &kp DOWN    &kp RIGHT     &uc UC_DE_OE  &uc UC_DE_AE   
 &trans             &kp K_UNDO       &kp K_CUT        &kp K_COPY        &kp K_PASTE      &studio_unlock   &trans           &trans      &kp INS   &kp DEL       &trans      &trans        &kp PG_UP     &kp PAGE_DOWN  
                                     &trans           &trans            &trans           &trans           &trans           &trans      &trans    &trans        &trans      &trans       
 >;

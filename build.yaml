@@ -119,7 +119,7 @@ include:
   - board: sofle_choc_pro_de_art_left
     snippet: studio-rpc-usb-uart
     shield: sharp_mip
-    cmake-args: -DCONFIG_ZMK_STUDIO=y
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH=y -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST=y
     artifact-name: sofle_choc_pro_de_art_left
   - board: sofle_choc_pro_de_art_right
     shield: sharp_mip
