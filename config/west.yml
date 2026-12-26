@@ -19,5 +19,11 @@ manifest:
       remote: forgegod
       repo-path: urob-zmk-unicode
       revision: f03f730c03d54a2f2fb16c108311baa0ba33513a # v0.3.0-metadata.1
+    # Opt-in external module for Hammerbeam slideshow (zero frames vendored here).
+    # Personal consent was granted to GPeye personally; do not copy frames into this repo.
+    - name: hammerbeam-slideshow
+      remote: forgegod
+      repo-path: GPeye-hammerbeam-slideshow
+      revision: 9c16436efa4c87d19e2e4558927969c7ddd5851d
   self:
     path: config
