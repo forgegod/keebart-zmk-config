@@ -387,6 +387,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### forgegod/mctechnology17-zmk-peripheral-status-sync
+
+Pinned revision `fc84b4a4b806cb0b7ddb7b9d01f69e82708aece1` (branch `zmk-v0.3`).
+
+- **License basis:** Verified per-file SPDX headers across **26 of 26** `.c` and `.h` source files (`Copyright (c) 2026 Marcos Chow Castro`, `SPDX-License-Identifier: MIT`, zero missing). `Kconfig` carries the same header.
+- **Root `LICENSE` note:** No standalone root `LICENSE` file exists on `zmk-v0.3` @ `fc84b4a4b806cb0b7ddb7b9d01f69e82708aece1` (HTTP 404); clearance rests on the per-file `SPDX-License-Identifier: MIT` declarations.
+- **Integration posture:** Wired strictly as a pinned opt-in west module (`zmk-peripheral-status-sync` in `config/west.yml`). All sync fields default to `n`.
+
 ### Reference-only exclusions
 
 The following sources have no root LICENSE in the reference inventory. Code and assets from these sources are excluded.

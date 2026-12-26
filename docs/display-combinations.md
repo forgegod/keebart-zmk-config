@@ -103,6 +103,10 @@ The relay protocol uses `0xCC` from the device and `0xCD` to the device. Host op
 
 Bind `&sharp_mip_art_next` without arguments. The central broadcasts each press via ZMK's `BEHAVIOR_LOCALITY_GLOBAL` split channel. The peripheral changes artwork on `zmk_display_work_q()`.
 
+## Opt-in Peripheral Status Sync (`ussync`)
+
+`config/west.yml` pins `zmk-peripheral-status-sync` (`forgegod/mctechnology17-zmk-peripheral-status-sync` @ `fc84b4a4b806cb0b7ddb7b9d01f69e82708aece1`, 26/26 `.c`/`.h` files `SPDX-License-Identifier: MIT`, recorded in `THIRD_PARTY_NOTICES.md`). All module options (`ZMK_PERIPHERAL_STATUS_SYNC_WPM`, `_MODIFIERS`, `_PROFILE`, `_LAYER`, `_CENTRAL_BATTERY`, `_HID_INDICATORS`, and peripheral state flags) default to `n`, so default art-only peripheral builds incur zero extra BLE split traffic and keep `&sharp_mip_art_next` behavior unchanged.
+
 | Kconfig option | Default | Effect |
 | --- | --- | --- |
 | `CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH` | `n` | Cycles between balloon (0) and mountain (1). Requires `ZMK_DISPLAY` and `SHARP_MIP_WIDGET_STATUS`. The fixed `SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP` preset disables switching. |

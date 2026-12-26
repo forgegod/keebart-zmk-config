@@ -25,5 +25,11 @@ manifest:
       remote: forgegod
       repo-path: GPeye-hammerbeam-slideshow
       revision: 9c16436efa4c87d19e2e4558927969c7ddd5851d
+    # Opt-in split central-to-peripheral status sync (all sync fields default n).
+    # 26/26 .c/.h files carry SPDX-License-Identifier: MIT (Copyright (c) 2026 Marcos Chow Castro).
+    - name: zmk-peripheral-status-sync
+      remote: forgegod
+      repo-path: mctechnology17-zmk-peripheral-status-sync
+      revision: fc84b4a4b806cb0b7ddb7b9d01f69e82708aece1
   self:
     path: config
