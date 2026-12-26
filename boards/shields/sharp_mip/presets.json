@@ -184,9 +184,12 @@
       "requiresLvgl": 8,
       "license": {
         "code": "MIT",
-        "artwork": "audit-required-before-copy",
+        "artwork": "non-commercial attribution (@StrayRogue, @DitzyFlama); rights retained, external reference only",
+        "noticePath": "LICENSES/BONGO_CAT_NOTICE.md",
+        "attribution": "@StrayRogue (original drawing, 2018), @DitzyFlama (bongo meme, 2018)",
         "cleared": false
-      }
+      },
+      "notes": "External reference only (zero bytes vendored). See LICENSES/BONGO_CAT_NOTICE.md for provenance and non-commercial attribution terms."
     }
   ],
   "centralStyles": [
