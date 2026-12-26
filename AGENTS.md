@@ -81,7 +81,7 @@ This repository is the Keebart ZMK user config. It owns board definitions, keyma
 
 - `config/west.yml` pins ZMK from `zmkfirmware` at `v0.3` and project `zmk-unicode` from remote `forgegod`, repo-path `urob-zmk-unicode`, at `f03f730c03d54a2f2fb16c108311baa0ba33513a` (`v0.3.0-metadata.1`), the Studio parameter-metadata revision.
 - A pin change does not edit keymap bindings, `default-mode`, or Kconfig. Those stay in the keymap and conf files.
-- Studio support is the left-half `studio-rpc-usb-uart` snippet and `-DCONFIG_ZMK_STUDIO=y` in `build.yaml`. Do not add a second USB protocol here.
+- Studio support is the left-half `studio-rpc-usb-uart` snippet and `-DCONFIG_ZMK_STUDIO=y` in `build.yaml`. Opt-in USB Raw HID host telemetry (`CONFIG_SHARP_MIP_CENTRAL_RAW_HID`, default `n`, clean-room against MIT `qmk-hid-host`) is approved as an explicit alternative USB HID protocol on dedicated opt-in targets (without `studio-rpc-usb-uart`).
 - Sharp MIP runtime artwork is peripheral-owned and opt-in. Keep the one-byte `sharp_mip/art/idx` settings mapping stable (0 balloon, 1 mountain, 2 optional urchin loop). See `docs/display-combinations.md` for options and hardware verification.
 - Local `firmware/` and `current/` UF2 drops are not source. Do not stage them with record or pin changes.
 - Do not flash, push, or dispatch the build workflow without an explicit request.

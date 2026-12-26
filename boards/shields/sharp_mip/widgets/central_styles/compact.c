@@ -46,6 +46,11 @@ static struct zmk_widget_hid_indicators_status hid_widget;
 #define LOCKS_HEIGHT 0
 #endif
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
+#include "../raw_hid_status.h"
+static struct sharp_mip_raw_hid_status raw_hid_widget;
+#endif
+
 enum {
     WIDTH = SHARP_MIP_COMPACT_WIDTH,
     HEIGHT = SHARP_MIP_COMPACT_HEIGHT,
@@ -559,6 +564,14 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     int rc = 0;
 #if MODIFIERS_HEIGHT || LOCKS_HEIGHT
     rc = mount_addons(obj);
+#endif
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
+    int raw_hid_rc = sharp_mip_raw_hid_status_init(&raw_hid_widget, obj);
+    if (raw_hid_rc == 0) {
+        lv_obj_align(sharp_mip_raw_hid_status_obj(&raw_hid_widget), LV_ALIGN_TOP_MID, 0, 0);
+    } else if (rc == 0) {
+        rc = raw_hid_rc;
+    }
 #endif
     memset(compact.wpm, 0, sizeof(compact.wpm));
     compact.next_sample = 0;

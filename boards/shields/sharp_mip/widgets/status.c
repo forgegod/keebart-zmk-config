@@ -45,6 +45,11 @@ static struct zmk_widget_hid_indicators_status hid_indicators_widget;
 #define HID_INDICATORS_HEIGHT 0
 #endif
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
+#include "raw_hid_status.h"
+static struct sharp_mip_raw_hid_status raw_hid_widget;
+#endif
+
 #define STATUS_WIDTH 160 // Panel coordinates (landscape addressed).
 #define ADDON_HEIGHT (MODIFIERS_HEIGHT + HID_INDICATORS_HEIGHT)
 #define PROFILE_HEIGHT (CANVAS_SIZE - ADDON_HEIGHT)
@@ -409,6 +414,11 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     if (zmk_widget_hid_indicators_status_init(&hid_indicators_widget, widget->obj) == 0) {
         align_addon_row(zmk_widget_hid_indicators_status_obj(&hid_indicators_widget),
                         2 * CANVAS_SIZE - HID_INDICATORS_HEIGHT, HID_INDICATORS_HEIGHT);
+    }
+#endif
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
+    if (sharp_mip_raw_hid_status_init(&raw_hid_widget, widget->obj) == 0) {
+        lv_obj_align(sharp_mip_raw_hid_status_obj(&raw_hid_widget), LV_ALIGN_TOP_MID, 0, 0);
     }
 #endif
 
