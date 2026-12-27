@@ -141,6 +141,12 @@ config SHARP_MIP_CENTRAL_RUNTIME_PERSIST
     depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH && SETTINGS
     default n
 
+config SHARP_MIP_CENTRAL_BONGO_CAT
+    bool "Show a WPM-reactive drumming cat on the Default status screen"
+    depends on ZMK_DISPLAY && SHARP_MIP_WIDGET_STATUS && ZMK_WPM
+    depends on SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    default n
+
 config SHARP_MIP_BATTERY_MINIMAL_HIDE_BASE_LAYER
     bool "Hide the base layer and unnamed layers in Battery Minimal"
     default n
