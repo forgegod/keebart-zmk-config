@@ -27,10 +27,20 @@ the earlier review. This inventory records the material now in the repository.
 
 | File | SPDX license | Copyright | Keebart introduction commit and provenance |
 | --- | --- | --- | --- |
+| `widgets/bongo_cat_art.c` | `MIT` | 2026 keebart-zmk-config Contributors | `72be5237c0fab45e5f777875286689caa6199124`. Original pixel art for `central_bongo_cat`. Four 68×40 frames show a striped kitten playing two laced drums. |
 | `src/raw_hid_telemetry.c`, `src/raw_hid_telemetry.h`, `widgets/raw_hid_status.c`, `widgets/raw_hid_status.h` | `MIT` | 2026 keebart-zmk-config Contributors | `b2c1d78fbf465a2baf6df489305be8a7b8e3ba07`. Clean-room implementation of the wire format documented from `forgegod/zzeneg-qmk-hid-host` at `fceaea1c81887fcb869662c7a62b065083166273`. |
 | `widgets/central_styles/compact.c`, `widgets/central_styles/compact.h` | `MIT` | 2026 keebart-zmk-config Contributors | `57b106f57502abde931479ed095ccca44d864601`. Clean-room implementation with original procedural artwork. |
 | `widgets/rgb_control_overlay.c`, `widgets/rgb_control_overlay.h` | `MIT` | 2026 keebart-zmk-config Contributors | `3d78bc91bae8a5edfc6bad22bf53b3c775f1ad72`. Original overlay using the ZMK RGB underglow API. |
 | `src/sharp_mip_behavior.c`, `dts/bindings/behaviors/zmk,behavior-sharp-mip-art-next.yaml` | `MIT` | 2026 The ZMK Contributors (file notices) | `8f6fb85621bbb88ad05fa8ee4b8b9bc784927756`. Runtime artwork switcher introduced in this repository. |
+
+### Drumming cat artwork
+
+Option 1 (2026-12-27) uses original MIT replacement artwork. The manifest's
+`license.cleared` flag covers only the four new frames. The [historical
+attribution notice](LICENSES/BONGO_CAT_NOTICE.md) and its exclusion from MIT
+vendoring apply to the external artwork credited to @StrayRogue and @DitzyFlama.
+No bitmaps from `dsifry/nice-view-mod` (`bongocatart.c`) or other third-party
+cat sprites are vendored.
 
 ### Pixel Operator fonts
 

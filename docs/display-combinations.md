@@ -9,7 +9,8 @@ The checked-out shield at `boards/shields/sharp_mip/` drives a 160x68 Sharp Memo
 - **Existing artwork:** `balloon` and `mountain` in `boards/shields/sharp_mip/widgets/art.c`, each `140x68` pixels (`data_size = 1232` bytes per image, `2464` bytes combined).
 - **Current selection behavior:** `boards/shields/sharp_mip/widgets/peripheral_status.c` supports Kconfig-selected presets (`RANDOM_BOOT` default using `art_pool[sys_rand32_get() % ARRAY_SIZE(art_pool)]`, `MOUNTAIN`, `BALLOON`, and `URCHIN_LOOP` via `lv_animimg`).
 - **Wired Kconfig options:** `CONFIG_SHARP_MIP_WIDGET_STATUS`, `CONFIG_SHARP_MIP_WIDGET_INVERTED`, `CONFIG_SHARP_MIP_ROTATE_180`, `CONFIG_SHARP_MIP_DISPLAY_PRESET_{RANDOM_BOOT,MOUNTAIN,BALLOON,URCHIN_LOOP}`, and `CONFIG_SHARP_MIP_ART_DURATION_MS` (available with `URCHIN_LOOP` or `SHARP_MIP_RUNTIME_ART_ANIM`, range `300..600000`, default `9600` ms) in `boards/shields/sharp_mip/Kconfig.defconfig`.
-- **Unimplemented legacy `presets[]` entries (`implemented: false`):** `slideshow_hammerbeam` (`cleared: false`, personal consent to GPeye only; not in Kconfig choice) and `central_bongo_cat` (deferred; `CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT` not yet defined in Kconfig). See the [central audit](#central-status-screen--add-ons-audit) for `centralStyles` and `centralAddons`.
+- **Central animation** — Enable [the drumming cat](#wpm-reactive-drumming-cat) on the Default status screen with `CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT=y`.
+- **Unimplemented preset** — `slideshow_hammerbeam` remains external because the artwork consent is personal to GPeye. See the [central audit](#central-status-screen--add-ons-audit) for `centralStyles` and `centralAddons`.
 - **Machine-readable manifest:** [presets.json](../boards/shields/sharp_mip/presets.json) (`schemaVersion: 1`).
 
 ## Forgegod Fork License Audit (15 Forks)
@@ -22,7 +23,7 @@ All HEAD commit SHAs, default branches, and root license files below were inspec
 | `forgegod/GPeye-hammerbeam-slideshow` | `main` | `9c16436efa4c87d19e2e4558927969c7ddd5851d` | MIT | `Copyright (c) 2024 GPeye` | Code MIT-licensed. **Not copied** (`cleared: false`, `implemented: false`): upstream README states Hammerbeam granted consent to GPeye personally rather than a general redistribution license; flash budget ~36,960 B. |
 | `forgegod/M165437-nice-view-gem` | `main` | `0a50fe209d929c916c5664c6affd0f4977c6b012` | MIT | `Copyright (c) 2024 Michael Schmidt-Voigt` | Code MIT-licensed. Retain copyright/license notice if adapting code; audit bundled imagery separately. |
 | `forgegod/YousefHadder-corne-zmk` | `master` | `68260d09a3b4bc00299302fc0ca411d1c6193e90` | **None** (404) | — | **Reference only — do NOT copy verbatim.** No root `LICENSE` file present (root contains `.github`, `.gitignore`, `README.md`, `assets`, `boards`, `build.yaml`, `config`, `keymap.md`, `scripts`, `tests`, `zephyr`). |
-| `forgegod/dsifry-nice-view-mod` | `main` | `5f328cce749b2760cb61dcac30db29432685af69` | MIT | `Copyright (c) 2024 GPeye` | Code MIT-licensed. LVGL 8 68x40 Bongo Cat sprites candidate for `central_bongo_cat`; audit sprite provenance/artwork separately before copying. |
+| `forgegod/dsifry-nice-view-mod` | `main` | `5f328cce749b2760cb61dcac30db29432685af69` | MIT | `Copyright (c) 2024 GPeye` | Code MIT-licensed. The [external sprites](../LICENSES/BONGO_CAT_NOTICE.md) remain excluded from vendoring. |
 | `forgegod/mctechnology17-zmk-nice-oled` | `main` | `84a98807fd97f8930859d1eb633966aaec17b72a` | MIT | `Copyright (c) 2024 Marcos Chow Castro` | Code MIT-licensed except Raw HID firmware (**uncleared, do not copy**) and bundled fonts. Retain the copyright and license notice if adapting cleared code. Audit OLED artwork and sprites separately before copying. See the [central audit](#central-status-screen--add-ons-audit). |
 | `forgegod/whoop-t-nice-shield-collection` | `main` | `dbc1905443170cf275fd1c7726b31f33d3fd0107` | **None** (404) | — | **Link index only — do NOT copy verbatim.** No root `LICENSE` file present (root contains `README.md` only). |
 | `forgegod/englmaxi-zmk-dongle-display` | `main` | `2bb333f87136d33e94a49d86236ed9ec254a8060` | MIT | `Copyright (c) 2024 Maximilian Engl` | Code MIT-licensed. Reference/adapt dongle display widgets with attribution; audit icons/sprites separately. |
@@ -36,7 +37,7 @@ All HEAD commit SHAs, default branches, and root license files below were inspec
 
 ## Policy Summary
 
-- **Cleared legacy `presets[]` entries (`cleared: true`):** Existing repository assets (`balloon` and `mountain` in `boards/shields/sharp_mip/widgets/art.c`, MIT © 2023 Collin Hodge / The ZMK Contributors) plus `anim_urchin_loop` (`corro01`–`corro12` in `boards/shields/sharp_mip/widgets/art_urchin.c`, MIT per root `LICENSE` of `GPeye-urchin-peripheral-animation`; full text in `THIRD_PARTY_NOTICES.md`). See the [central audit](#central-status-screen--add-ons-audit) for `centralStyles` and `centralAddons`.
+- **Cleared artwork** — Balloon, Mountain, the 12 Urchin frames and the four original drumming cat frames are MIT-licensed. See the [Sharp MIP inventory](../THIRD_PARTY_NOTICES.md#sharp-mip-source-and-artwork-inventory) for sources and copyright notices.
 - **MIT forks with artwork pending audit (`cleared: false`):** Code reuse requires preserving upstream MIT license headers, while bitmap frames, sprites, and fonts require an explicit provenance check before copying into this repository.
 - **No root LICENSE (`YousefHadder-corne-zmk`, `whoop-t-nice-shield-collection`, `zzeneg-zmk-nice-view-hid`):** Treat strictly as reference/index material; do not copy code or assets verbatim.
 - **Third-party IP (`GPeye-mario-peripheral-animation`, `Ziembski-nice-view-press-start`):** Never ship copyrighted game sprites. Use only the animation/timer code pattern from `GPeye-mario-peripheral-animation`, and clear sprite and font licenses separately for `Ziembski-nice-view-press-start`.
@@ -91,13 +92,27 @@ The relay protocol uses `0xCC` from the device and `0xCD` to the device. Host op
   - `corne_choc_pro` (`five_col_layout`): shifted `-1.0` on `x` — central `(x=5.12, y=0.78, w=0.74, h=1.76)`, peripheral `(x=7.12, y=0.78, w=0.74, h=1.76)`, `replaces_positions: [5, 6, 17, 18]`, `rotation_deg: 0`.
   - `sofle_choc_pro` (`default_layout`): central `(x=6.12, y=0.78, w=0.74, h=1.76)`, peripheral `(x=8.12, y=0.78, w=0.74, h=1.76)`, `replaces_positions: []`, `rotation_deg: 180`.
   - `piantor_pro_bt`: `verified: false` (pending live photo verification).
-- **Presets:** 4 cleared presets (`random_boot_balloon_mountain`, `static_mountain`, `static_balloon`, `anim_urchin_loop`) and 2 candidate presets kept `cleared: false` (`slideshow_hammerbeam`, `central_bongo_cat`). All presets require LVGL 8, support `CONFIG_SHARP_MIP_WIDGET_INVERTED`, and require reflashing.
+- **Presets** — Five presets are cleared (`random_boot_balloon_mountain`, `static_mountain`, `static_balloon`, `anim_urchin_loop`, `central_bongo_cat`). Only `slideshow_hammerbeam` remains uncleared. All presets require LVGL 8, support `CONFIG_SHARP_MIP_WIDGET_INVERTED`, and require reflashing.
 
-## Artwork clearance status (2026-12-21)
+## Artwork clearance status
 
 - **`anim_urchin_loop` (`corro01`–`corro12`):** **Cleared & integrated** in `boards/shields/sharp_mip/widgets/art_urchin.c` (compiled on the peripheral for the loop preset or runtime animation). Source file header in `forgegod/GPeye-urchin-peripheral-animation` (`8b79464acfa8bb4c668e53049ad28b57889f2fe1`) carries `SPDX-License-Identifier: MIT` (`Copyright (c) 2023 Collin Hodge`, `Copyright (c) 2023 The ZMK Contributors`), and the repo root `LICENSE` grants MIT under `Copyright (c) 2024 GPeye` (full MIT text preserved in `THIRD_PARTY_NOTICES.md`). 12 × 1232 B = 14,784 B. Default total animation duration: `9600` ms (`CONFIG_SHARP_MIP_ART_DURATION_MS`).
 - **`slideshow_hammerbeam` (30 slides):** **Pinned as opt-in external west module** (`hammerbeam-slideshow` in `config/west.yml`, `forgegod/GPeye-hammerbeam-slideshow` @ `9c16436efa4c87d19e2e4558927969c7ddd5851d`, **0 bytes vendored**). Upstream README states Hammerbeam granted consent to GPeye personally rather than a general open redistribution license (`cleared: false`, `implemented: false` for `sharp_mip`); opt-in builds select external shield `nice_view_custom` (`flashWarning: true`, ~36,960 B payload). Default `build.yaml` targets stay untouched.
-- **`central_bongo_cat` (`bongocatart.c`):** Root MIT `LICENSE` verified on `forgegod/dsifry-nice-view-mod` (`5f328cce749b2760cb61dcac30db29432685af69`); central-side `status.c` integration is deferred to a separate slice.
+- **`central_bongo_cat`** — Option 1 (2026-12-27) uses [original MIT artwork](../boards/shields/sharp_mip/widgets/bongo_cat_art.c) by keebart-zmk-config Contributors. The [historical notice](../LICENSES/BONGO_CAT_NOTICE.md) covers the external artwork credited to @StrayRogue and @DitzyFlama. Zero bytes from `dsifry/nice-view-mod`'s `bongocatart.c` are vendored.
+
+## WPM-reactive drumming cat
+
+Set `CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT=y` on a central build (default `n`). It requires `ZMK_DISPLAY`, `SHARP_MIP_WIDGET_STATUS` and `ZMK_WPM`. Choose Default or enable the runtime style switcher and cycle to Default. The kitten occupies the space between the battery and connection icons above and a compact ten-sample WPM chart and numeric readout below. Profiles, add-on rows and the layer label keep their positions.
+
+| WPM | Pose and timing |
+| --- | --- |
+| 0 | Resting, animation timer stopped |
+| 1–59 | Alternate left and right taps every 300 ms |
+| 60+ | Insert a two-paw strike between taps, changing frames every 150 ms |
+
+Each 68×40 LVGL 8 indexed frame uses an 8-byte palette and 40 rows of 9 bytes. The manifest counts 4 × 368 = 1,472 bytes of artwork, excluding image descriptors and code.
+
+**Hardware check** — Verify the three speed ranges, including steady typing, then stop and wait for zero WPM. Check the number and chart, charging icon and layer label. With runtime switching enabled, cycle away while typing and back to Default. Verify the animation resumes at the current speed.
 
 ## Runtime Artwork Switcher
 
@@ -141,7 +156,7 @@ Bind `&sharp_mip_central_style_next` without arguments. The behavior uses `BEHAV
 | `CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH` | `n` | Compiles all six cleared central styles (`0` default, `1` strata, `2` compact, `3` wpm_gauge, `4` battery_minimal, `5` bold_type) and enables `&sharp_mip_central_style_next`. Selects `LV_FONT_MONTSERRAT_18`, `LV_FONT_MONTSERRAT_14`, `LV_FONT_UNSCII_8`, and `ZMK_WPM`, and defaults `LV_Z_MEM_POOL_SIZE` to `8192`. |
 | `CONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST` | `n` | Requires the switcher and `SETTINGS`. Persists the central one-byte index to `sharp_mip/style/idx` one second after the last press. Boot and restore never write flash. |
 
-- **Fail-closed styles:** `gem`, `battery`, `elemental`, and `central_bongo_cat` remain excluded from the cycle.
+- **Style IDs** — `gem`, `battery` and `elemental` remain excluded. The optional drumming cat runs inside Default (0) and has no separate style ID.
 - **Separate persistence:** `sharp_mip/style/idx` is independent of peripheral `sharp_mip/art/idx` and `&sharp_mip_art_next`.
 - **Boot default:** A valid saved index takes priority on boot; otherwise the build-time `CONFIG_SHARP_MIP_CENTRAL_STYLE_*` choice selects the initial style.
 - **Devicetree binding:** `boards/shields/sharp_mip/dts/bindings/behaviors/zmk,behavior-sharp-mip-central-style-next.yaml` (`compatible = "zmk,behavior-sharp-mip-central-style-next"`, `#binding-cells = <0>`).
