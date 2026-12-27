@@ -72,6 +72,29 @@ struct wpm_status_state {
     uint8_t wpm;
 };
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT)
+LV_IMG_DECLARE(bongo_cat_idle);
+LV_IMG_DECLARE(bongo_cat_left);
+LV_IMG_DECLARE(bongo_cat_right);
+LV_IMG_DECLARE(bongo_cat_fast);
+
+#define BONGO_FAST_WPM 60
+
+static lv_timer_t *bongo_timer;
+// Four beats per cycle. Slower typing skips the two double strikes.
+static uint8_t bongo_beat;
+
+static const lv_img_dsc_t *bongo_frame(uint8_t wpm) {
+    if (!wpm) {
+        return &bongo_cat_idle;
+    }
+    if (wpm >= BONGO_FAST_WPM && (bongo_beat & 1)) {
+        return &bongo_cat_fast;
+    }
+    return (bongo_beat & 2) ? &bongo_cat_right : &bongo_cat_left;
+}
+#endif
+
 static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 0);
 
@@ -81,8 +104,10 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
     init_label_dsc(&label_dsc_wpm, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_RIGHT);
     lv_draw_rect_dsc_t rect_black_dsc;
     init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
+#if !IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT)
     lv_draw_rect_dsc_t rect_white_dsc;
     init_rect_dsc(&rect_white_dsc, LVGL_FOREGROUND);
+#endif
     lv_draw_line_dsc_t line_dsc;
     init_line_dsc(&line_dsc, LVGL_FOREGROUND, 1);
 
@@ -114,13 +139,21 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
 
     lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_dsc, output_text);
 
-    // Draw WPM
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT)
+    // Keep the ten-sample WPM history and number below the sprite.
+    lv_draw_img_dsc_t image;
+    lv_draw_img_dsc_init(&image);
+    lv_canvas_draw_img(canvas, 0, 18, bongo_frame(state->wpm[9]), &image);
+    const int text_y = 59, chart_bottom = 66, chart_range = 7, chart_step = 4;
+#else
     lv_canvas_draw_rect(canvas, 0, 21, 68, 42, &rect_white_dsc);
     lv_canvas_draw_rect(canvas, 1, 22, 66, 40, &rect_black_dsc);
+    const int text_y = 52, chart_bottom = 60, chart_range = 36, chart_step = 7;
+#endif
 
     char wpm_text[6] = {};
     snprintf(wpm_text, sizeof(wpm_text), "%d", state->wpm[9]);
-    lv_canvas_draw_text(canvas, 42, 52, 24, &label_dsc_wpm, wpm_text);
+    lv_canvas_draw_text(canvas, 42, text_y, 24, &label_dsc_wpm, wpm_text);
 
     int max = 0;
     int min = 256;
@@ -141,8 +174,8 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
 
     lv_point_t points[10];
     for (int i = 0; i < 10; i++) {
-        points[i].x = 2 + i * 7;
-        points[i].y = 60 - (state->wpm[i] - min) * 36 / range;
+        points[i].x = 2 + i * chart_step;
+        points[i].y = chart_bottom - (state->wpm[i] - min) * chart_range / range;
     }
     lv_canvas_draw_line(canvas, points, 10, &line_dsc);
 
@@ -330,11 +363,41 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state, laye
 
 ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT)
+// ZMK only reports changes in WPM. Keep drumming between events at a steady speed.
+static void bongo_tick(lv_timer_t *timer) {
+    struct zmk_widget_status *widget = timer->user_data;
+    bongo_beat += widget->state.wpm[9] >= BONGO_FAST_WPM ? 1 : 2;
+    draw_top(widget->obj, widget->cbuf, &widget->state);
+}
+
+static void stop_bongo(void) {
+    if (bongo_timer) {
+        lv_timer_del(bongo_timer);
+        bongo_timer = NULL;
+    }
+    bongo_beat = 0;
+}
+#endif
+
 static void set_wpm_status(struct zmk_widget_status *widget, struct wpm_status_state state) {
     for (int i = 0; i < 9; i++) {
         widget->state.wpm[i] = widget->state.wpm[i + 1];
     }
     widget->state.wpm[9] = state.wpm;
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT)
+    if (!state.wpm) {
+        stop_bongo();
+    } else {
+        uint32_t period = state.wpm >= BONGO_FAST_WPM ? 150 : 300;
+        if (bongo_timer) {
+            lv_timer_set_period(bongo_timer, period);
+        } else {
+            bongo_timer = lv_timer_create(bongo_tick, period, widget);
+        }
+    }
+#endif
 
     draw_top(widget->obj, widget->cbuf, &widget->state);
 }
@@ -354,11 +417,9 @@ ZMK_SUBSCRIPTION(widget_wpm_status, zmk_wpm_state_changed);
 
 #ifdef CONFIG_SHARP_MIP_ROTATE_180 // sets positions for default and flipped canvases
 static int top_pos = 0;
-static int middle_pos = 68;
 static int bottom_pos = 136;
 #else
 static int top_pos = 92;
-static int middle_pos = 24;
 static int bottom_pos = -44;
 #endif
 
@@ -371,6 +432,9 @@ static void align_addon_row(lv_obj_t *obj, lv_coord_t y, lv_coord_t height) {
 
 static void status_deleted(lv_event_t *event) {
     struct zmk_widget_status *widget = lv_event_get_user_data(event);
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT)
+    stop_bongo();
+#endif
     sys_slist_find_and_remove(&widgets, &widget->node);
     widget->obj = NULL;
 }
@@ -396,6 +460,7 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_obj_align(middle, LV_ALIGN_TOP_LEFT,
                  IS_ENABLED(CONFIG_SHARP_MIP_ROTATE_180) ? 0 : -ADDON_HEIGHT, 0);
 #else
+    const int middle_pos = IS_ENABLED(CONFIG_SHARP_MIP_ROTATE_180) ? 68 : 24;
     lv_obj_t *middle = lv_canvas_create(widget->obj);
     lv_obj_align(middle, LV_ALIGN_TOP_LEFT, middle_pos, 0);
 #endif
