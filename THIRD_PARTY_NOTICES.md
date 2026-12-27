@@ -35,7 +35,7 @@ the earlier review. This inventory records the material now in the repository.
 
 ### Drumming cat artwork
 
-Option 1 (2026-12-27) uses original MIT replacement artwork. The manifest's
+As of 2026-12-27, `central_bongo_cat` uses original MIT replacement artwork. The manifest's
 `license.cleared` flag covers only the four new frames. The [historical
 attribution notice](LICENSES/BONGO_CAT_NOTICE.md) and its exclusion from MIT
 vendoring apply to the external artwork credited to @StrayRogue and @DitzyFlama.

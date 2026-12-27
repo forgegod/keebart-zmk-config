@@ -28,9 +28,14 @@ file `boards/shields/nice_view_custom/widgets/bongocatart.c`).
 
 ## Repository Policy
 
-- Keep `central_bongo_cat` marked `license.cleared: false` for MIT vendoring.
-- Surface this notice (`LICENSES/BONGO_CAT_NOTICE.md`) and attribution to
-  `@StrayRogue` and `@DitzyFlama` in any UI/catalog entry that references the
-  external artwork.
+- **Shipped preset (`central_bongo_cat`):** As of 2026-12-27, the repository
+  implements `central_bongo_cat` using four **original MIT-licensed** replacement
+  frames in `boards/shields/sharp_mip/widgets/bongo_cat_art.c` (`presets.json`
+  records `implemented: true`, `license.cleared: true` for those original frames
+  only).
+- **External artwork remains excluded:** This notice and the MIT-vendoring
+  exclusion (`cleared: false`) continue to apply solely to the unvendored
+  external `dsifry/nice-view-mod` `bongocatart.c` artwork credited to
+  `@StrayRogue` and `@DitzyFlama`.
 - Only original, CC0, or MIT-licensed replacement sprites (`68x40`, 1-bit) may
   be vendored directly into this repository or bundled as editor previews.
