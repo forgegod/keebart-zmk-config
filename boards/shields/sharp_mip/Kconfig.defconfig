@@ -188,6 +188,13 @@ config SHARP_MIP_CENTRAL_RAW_HID
     select LV_USE_LABEL
     default n
 
+# ZMK uses HID_0 for the keyboard. Telemetry uses HID_1 and 32-byte reports.
+config USB_HID_DEVICE_COUNT
+    default 2 if SHARP_MIP_CENTRAL_RAW_HID
+
+config HID_INTERRUPT_EP_MPS
+    default 32 if SHARP_MIP_CENTRAL_RAW_HID
+
 config SHARP_MIP_CENTRAL_RAW_HID_TIME
     bool "Show host time"
     depends on SHARP_MIP_CENTRAL_RAW_HID
