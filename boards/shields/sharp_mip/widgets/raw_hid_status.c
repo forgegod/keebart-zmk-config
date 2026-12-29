@@ -14,95 +14,147 @@
 #include "util.h"
 #include "../src/raw_hid_telemetry.h"
 
+#define ROW_HEIGHT SHARP_MIP_RAW_HID_STATUS_HEIGHT
+#define MAX_COLS SHARP_MIP_RAW_HID_STATUS_COLUMNS
+
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 static atomic_t has_widgets;
 
-static void append_line(char *text, const char *line) {
-    if (*line == '\0') {
+static void copy_row(char out[MAX_COLS + 1], const char *src) {
+    if (src == NULL || *src == '\0') {
+        out[0] = '\0';
         return;
     }
-    size_t offset = strlen(text);
-    if (offset > 0) {
-        text[offset++] = '\n';
-    }
-    size_t length = MIN(strlen(line), (size_t)SHARP_MIP_RAW_HID_STATUS_COLUMNS);
-    memcpy(text + offset, line, length);
-    text[offset + length] = '\0';
+    size_t len = MIN(strlen(src), (size_t)MAX_COLS);
+    memcpy(out, src, len);
+    out[len] = '\0';
 }
 
-static void format_status(char *text, const struct sharp_mip_raw_hid_state *state) {
+static void format_rows(char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1],
+                        const struct sharp_mip_raw_hid_state *state) {
+    memset(rows, 0, SHARP_MIP_RAW_HID_STATUS_ROWS * (MAX_COLS + 1));
+
     if (!state->connected) {
         if (IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_TIME)) {
-            append_line(text, "--:--");
+            copy_row(rows[0], "--:--");
         }
         return;
     }
 
-#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_TIME) ||                                            \
-    IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_VOLUME) ||                                          \
-    IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_WEATHER)
-    char line[SHARP_MIP_RAW_HID_STATUS_COLUMNS + 1];
-#endif
+    char line[24] = {0};
+    bool layout_placed = false;
+    ARG_UNUSED(line);
+    ARG_UNUSED(layout_placed);
+
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_TIME)
+    char time_buf[6];
     if (state->fields & SHARP_MIP_RAW_HID_HAS_TIME) {
-        snprintf(line, sizeof(line), "%02u:%02u", (unsigned int)state->hour,
+        snprintf(time_buf, sizeof(time_buf), "%02u:%02u", (unsigned int)state->hour,
                  (unsigned int)state->minute);
-        append_line(text, line);
     } else {
-        append_line(text, "--:--");
+        strcpy(time_buf, "--:--");
     }
-#endif
-#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_VOLUME)
-    if (state->fields & SHARP_MIP_RAW_HID_HAS_VOLUME) {
-        snprintf(line, sizeof(line), "Vol %u%%", (unsigned int)state->volume);
-        append_line(text, line);
-    }
-#endif
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_LAYOUT)
-    if (state->fields & SHARP_MIP_RAW_HID_HAS_LAYOUT) {
-        append_line(text, state->layout);
+    if ((state->fields & SHARP_MIP_RAW_HID_HAS_LAYOUT) && state->layout[0] != '\0') {
+        snprintf(line, sizeof(line), "%s %.2s", time_buf, state->layout);
+        copy_row(rows[0], line);
+        layout_placed = true;
+    } else
+#endif
+    {
+        copy_row(rows[0], time_buf);
     }
+#elif IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_LAYOUT)
+    if ((state->fields & SHARP_MIP_RAW_HID_HAS_LAYOUT) && state->layout[0] != '\0') {
+        copy_row(rows[0], state->layout);
+        layout_placed = true;
+    }
+#endif
+
+    size_t next_row = rows[0][0] != '\0' ? 1 : 0;
+    ARG_UNUSED(next_row);
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_VOLUME) &&                                         \
+    IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_WEATHER)
+    if (next_row < SHARP_MIP_RAW_HID_STATUS_ROWS &&
+        (state->fields & SHARP_MIP_RAW_HID_HAS_VOLUME) &&
+        (state->fields & SHARP_MIP_RAW_HID_HAS_WEATHER)) {
+        snprintf(line, sizeof(line), "V%u%% %dC", (unsigned int)state->volume,
+                 (int)state->temperature);
+        copy_row(rows[next_row++], line);
+    } else
+#endif
+    {
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_VOLUME)
+        if (next_row < SHARP_MIP_RAW_HID_STATUS_ROWS &&
+            (state->fields & SHARP_MIP_RAW_HID_HAS_VOLUME)) {
+            snprintf(line, sizeof(line), "Vol %u%%", (unsigned int)state->volume);
+            copy_row(rows[next_row++], line);
+        }
 #endif
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_WEATHER)
-    if (state->fields & SHARP_MIP_RAW_HID_HAS_WEATHER) {
-        snprintf(line, sizeof(line), "%d C", (int)state->temperature);
-        append_line(text, line);
+        if (next_row < SHARP_MIP_RAW_HID_STATUS_ROWS &&
+            (state->fields & SHARP_MIP_RAW_HID_HAS_WEATHER)) {
+            snprintf(line, sizeof(line), "%d C", (int)state->temperature);
+            copy_row(rows[next_row++], line);
+        }
+#endif
+    }
+
+#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_LAYOUT)
+    if (!layout_placed && next_row < SHARP_MIP_RAW_HID_STATUS_ROWS &&
+        (state->fields & SHARP_MIP_RAW_HID_HAS_LAYOUT) && state->layout[0] != '\0') {
+        copy_row(rows[next_row++], state->layout);
     }
 #endif
+
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_MEDIA)
-    append_line(text, *state->title ? state->title : state->compact_media);
-    append_line(text, state->artist);
-    if (state->fields & SHARP_MIP_RAW_HID_HAS_PLAYBACK) {
-        const char *status = state->playback_status == 1 ? "Play"
-                             : state->playback_status == 2 ? "Paused"
-                                                           : "Stopped";
-        append_line(text, status);
+    if (next_row < SHARP_MIP_RAW_HID_STATUS_ROWS) {
+        const char *media = *state->title ? state->title
+                            : *state->compact_media ? state->compact_media
+                                                    : state->artist;
+        if (*media != '\0') {
+            copy_row(rows[next_row++], media);
+        }
     }
 #endif
 }
 
-static void render(struct sharp_mip_raw_hid_status *widget, const char *text) {
-    if (strcmp(widget->text, text) == 0) {
+static void render(struct sharp_mip_raw_hid_status *widget,
+                   const char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1]) {
+    if (widget->canvas == NULL) {
         return;
     }
-    strcpy(widget->text, text);
-    lv_label_set_text_static(widget->obj, widget->text);
-    if (*text == '\0') {
-        lv_obj_add_flag(widget->obj, LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_clear_flag(widget->obj, LV_OBJ_FLAG_HIDDEN);
+    if (widget->rendered && memcmp(widget->rows, rows, sizeof(widget->rows)) == 0) {
+        return;
     }
+    memcpy(widget->rows, rows, sizeof(widget->rows));
+    widget->rendered = true;
+
+    lv_canvas_fill_bg(widget->canvas, LVGL_BACKGROUND, LV_OPA_COVER);
+
+    lv_draw_label_dsc_t label;
+    init_label_dsc(&label, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_CENTER);
+
+    static const lv_coord_t row_y[SHARP_MIP_RAW_HID_STATUS_ROWS] = {2, 12};
+    for (size_t i = 0; i < SHARP_MIP_RAW_HID_STATUS_ROWS; i++) {
+        if (rows[i][0] != '\0') {
+            lv_canvas_draw_text(widget->canvas, 0, row_y[i], SHARP_MIP_RAW_HID_STATUS_WIDTH,
+                                &label, rows[i]);
+        }
+    }
+    lv_obj_invalidate(widget->canvas);
 }
 
 static void refresh_widgets(struct k_work *work) {
     ARG_UNUSED(work);
     struct sharp_mip_raw_hid_state snapshot;
-    char text[sizeof(((struct sharp_mip_raw_hid_status *)0)->text)] = {0};
+    char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1];
     sharp_mip_raw_hid_get_snapshot(&snapshot);
-    format_status(text, &snapshot);
+    format_rows(rows, &snapshot);
 
     struct sharp_mip_raw_hid_status *widget;
-    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { render(widget, text); }
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { render(widget, rows); }
 }
 
 K_WORK_DEFINE(refresh_work, refresh_widgets);
@@ -117,6 +169,8 @@ static void remove_widget(lv_event_t *event) {
     struct sharp_mip_raw_hid_status *widget = lv_event_get_user_data(event);
     sys_slist_find_and_remove(&widgets, &widget->node);
     widget->obj = NULL;
+    widget->canvas = NULL;
+    widget->rendered = false;
     atomic_set(&has_widgets, !sys_slist_is_empty(&widgets));
 }
 
@@ -128,30 +182,42 @@ int sharp_mip_raw_hid_status_init(struct sharp_mip_raw_hid_status *widget, lv_ob
         return -EALREADY;
     }
 
-    lv_obj_t *label = lv_label_create(parent);
-    if (label == NULL) {
+    lv_obj_t *obj = lv_obj_create(parent);
+    if (obj == NULL) {
         return -ENOMEM;
     }
-    if (lv_obj_add_event_cb(label, remove_widget, LV_EVENT_DELETE, widget) == NULL) {
-        lv_obj_del(label);
+    lv_obj_remove_style_all(obj);
+    lv_obj_set_size(obj, ROW_HEIGHT, SHARP_MIP_RAW_HID_STATUS_WIDTH);
+    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *canvas = lv_canvas_create(obj);
+    if (canvas == NULL) {
+        lv_obj_del(obj);
+        return -ENOMEM;
+    }
+    lv_obj_remove_style_all(canvas);
+    lv_canvas_set_buffer(canvas, widget->pixels, SHARP_MIP_RAW_HID_STATUS_WIDTH, ROW_HEIGHT,
+                         LV_IMG_CF_TRUE_COLOR);
+    lv_img_set_pivot(canvas, 0, 0);
+    lv_img_set_antialias(canvas, false);
+    // Match the quarter-turn of the other widgets on the landscape-addressed panel.
+    if (IS_ENABLED(CONFIG_SHARP_MIP_ROTATE_180)) {
+        lv_obj_set_pos(canvas, 0, SHARP_MIP_RAW_HID_STATUS_WIDTH - 1);
+        lv_img_set_angle(canvas, -900);
+    } else {
+        lv_obj_set_pos(canvas, ROW_HEIGHT - 1, 0);
+        lv_img_set_angle(canvas, 900);
+    }
+
+    if (lv_obj_add_event_cb(obj, remove_widget, LV_EVENT_DELETE, widget) == NULL) {
+        lv_obj_del(obj);
         return -ENOMEM;
     }
 
-    widget->obj = label;
-    widget->text[0] = '\0';
-    lv_label_set_text_static(label, widget->text);
-    lv_obj_remove_style_all(label);
-    lv_obj_set_width(label, SHARP_MIP_RAW_HID_STATUS_WIDTH);
-    lv_obj_set_height(label, LV_SIZE_CONTENT);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_bg_color(label, LVGL_BACKGROUND, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(label, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_text_color(label, LVGL_FOREGROUND, LV_PART_MAIN);
-    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_set_style_text_font(label, &lv_font_unscii_8, LV_PART_MAIN);
-    lv_obj_set_style_text_letter_space(label, 0, LV_PART_MAIN);
-    lv_obj_set_style_text_line_space(label, 0, LV_PART_MAIN);
-    lv_obj_add_flag(label, LV_OBJ_FLAG_HIDDEN);
+    widget->obj = obj;
+    widget->canvas = canvas;
+    widget->rendered = false;
+    memset(widget->rows, 0, sizeof(widget->rows));
 
     sys_slist_append(&widgets, &widget->node);
     atomic_set(&has_widgets, true);

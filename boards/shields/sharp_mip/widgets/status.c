@@ -27,7 +27,8 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/wpm.h>
 
 #define STATUS_HAS_ADDONS (IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_MODIFIERS) ||                         \
-                           IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS))
+                           IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS) ||                    \
+                           IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID))
 
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_MODIFIERS)
 #include "modifiers_status.h"
@@ -48,10 +49,13 @@ static struct zmk_widget_hid_indicators_status hid_indicators_widget;
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
 #include "raw_hid_status.h"
 static struct sharp_mip_raw_hid_status raw_hid_widget;
+#define RAW_HID_HEIGHT SHARP_MIP_RAW_HID_STATUS_HEIGHT
+#else
+#define RAW_HID_HEIGHT 0
 #endif
 
 #define STATUS_WIDTH 160 // Panel coordinates (landscape addressed).
-#define ADDON_HEIGHT (MODIFIERS_HEIGHT + HID_INDICATORS_HEIGHT)
+#define ADDON_HEIGHT (MODIFIERS_HEIGHT + HID_INDICATORS_HEIGHT + RAW_HID_HEIGHT)
 #define PROFILE_HEIGHT (CANVAS_SIZE - ADDON_HEIGHT)
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
@@ -188,6 +192,35 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
 
 #if STATUS_HAS_ADDONS
     canvas = lv_obj_get_child(canvas, 0);
+#endif
+
+    lv_draw_rect_dsc_t rect_black_dsc;
+    init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
+
+    // Fill background
+    lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
+
+#if STATUS_HAS_ADDONS && (PROFILE_HEIGHT < 44)
+    lv_draw_rect_dsc_t badge_dsc;
+    init_rect_dsc(&badge_dsc, LVGL_BACKGROUND);
+    badge_dsc.border_color = LVGL_FOREGROUND;
+    badge_dsc.border_width = 1;
+    lv_draw_label_dsc_t label_dsc;
+    init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_CENTER);
+
+    const lv_coord_t y = (PROFILE_HEIGHT - 12) / 2;
+    for (int i = 0; i < 5; i++) {
+        const bool selected = i == state->active_profile_index;
+        const lv_coord_t x = 2 + i * 13;
+        badge_dsc.bg_color = selected ? LVGL_FOREGROUND : LVGL_BACKGROUND;
+        lv_canvas_draw_rect(canvas, x, y, 12, 12, &badge_dsc);
+        label_dsc.color = selected ? LVGL_BACKGROUND : LVGL_FOREGROUND;
+        char label[2];
+        snprintf(label, sizeof(label), "%d", i + 1);
+        lv_canvas_draw_text(canvas, x, y + 2, 12, &label_dsc, label);
+    }
+#else
+#if STATUS_HAS_ADDONS
     const int radius = 10;
     const int fill_radius = 7;
     const int label_offset = 8;
@@ -207,10 +240,6 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     };
 #endif
 
-    lv_draw_rect_dsc_t rect_black_dsc;
-    init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
-    lv_draw_rect_dsc_t rect_white_dsc;
-    init_rect_dsc(&rect_white_dsc, LVGL_FOREGROUND);
     lv_draw_arc_dsc_t arc_dsc;
     init_arc_dsc(&arc_dsc, LVGL_FOREGROUND, 2);
     lv_draw_arc_dsc_t arc_dsc_filled;
@@ -219,9 +248,6 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     init_label_dsc(&label_dsc, LVGL_FOREGROUND, font, LV_TEXT_ALIGN_CENTER);
     lv_draw_label_dsc_t label_dsc_black;
     init_label_dsc(&label_dsc_black, LVGL_BACKGROUND, font, LV_TEXT_ALIGN_CENTER);
-
-    // Fill background
-    lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
 
     for (int i = 0; i < 5; i++) {
         bool selected = i == state->active_profile_index;
@@ -238,6 +264,7 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
         lv_canvas_draw_text(canvas, circles[i].x - 8, circles[i].y - label_offset, 16,
                             (selected ? &label_dsc_black : &label_dsc), label);
     }
+#endif
 
     // Rotate canvas
     rotate_canvas(canvas, cbuf);
@@ -478,12 +505,14 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS)
     if (zmk_widget_hid_indicators_status_init(&hid_indicators_widget, widget->obj) == 0) {
         align_addon_row(zmk_widget_hid_indicators_status_obj(&hid_indicators_widget),
-                        2 * CANVAS_SIZE - HID_INDICATORS_HEIGHT, HID_INDICATORS_HEIGHT);
+                        CANVAS_SIZE + PROFILE_HEIGHT + MODIFIERS_HEIGHT, HID_INDICATORS_HEIGHT);
     }
 #endif
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
     if (sharp_mip_raw_hid_status_init(&raw_hid_widget, widget->obj) == 0) {
-        lv_obj_align(sharp_mip_raw_hid_status_obj(&raw_hid_widget), LV_ALIGN_TOP_MID, 0, 0);
+        align_addon_row(sharp_mip_raw_hid_status_obj(&raw_hid_widget),
+                        CANVAS_SIZE + PROFILE_HEIGHT + MODIFIERS_HEIGHT + HID_INDICATORS_HEIGHT,
+                        RAW_HID_HEIGHT);
     }
 #endif
 

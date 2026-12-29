@@ -48,7 +48,10 @@ static struct zmk_widget_hid_indicators_status hid_widget;
 
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
 #include "../raw_hid_status.h"
+#define RAW_HID_HEIGHT SHARP_MIP_RAW_HID_STATUS_HEIGHT
 static struct sharp_mip_raw_hid_status raw_hid_widget;
+#else
+#define RAW_HID_HEIGHT 0
 #endif
 
 enum {
@@ -60,11 +63,11 @@ enum {
     // Portrait y ranges, inclusive. A zero-height add-on slot has no object.
     HEADER_HEIGHT = 20,                            // 0..19
     PROFILES_Y = HEADER_HEIGHT,                    // 20..37
-    ADDONS_Y = PROFILES_Y + 18,                    // 38..61, 38..49, or empty
-    ADDONS_HEIGHT = MODIFIERS_HEIGHT + LOCKS_HEIGHT,
-    WPM_Y = ADDONS_Y + ADDONS_HEIGHT,               // 62..91, 50..79, or 38..67
+    ADDONS_Y = PROFILES_Y + 18,                    // 38..
+    ADDONS_HEIGHT = MODIFIERS_HEIGHT + LOCKS_HEIGHT + RAW_HID_HEIGHT,
+    WPM_Y = ADDONS_Y + ADDONS_HEIGHT,
     WPM_HEIGHT = 30,
-    LAYERS_Y = WPM_Y + WPM_HEIGHT,                  // 92..159, 80..159, or 68..159
+    LAYERS_Y = WPM_Y + WPM_HEIGHT,
     LAYER_HEIGHT = 12,
     LAYER_ROWS = (HEIGHT - LAYERS_Y) / LAYER_HEIGHT,
     LAYER_CHARS = 8,
@@ -496,7 +499,7 @@ static bool create_band(struct band *band, lv_obj_t *parent, lv_color_t *pixels,
     return true;
 }
 
-#if MODIFIERS_HEIGHT || LOCKS_HEIGHT
+#if MODIFIERS_HEIGHT || LOCKS_HEIGHT || RAW_HID_HEIGHT
 static int mount_addons(lv_obj_t *parent) {
     lv_obj_t *slot = lv_obj_create(parent);
     if (!slot) {
@@ -522,8 +525,19 @@ static int mount_addons(lv_obj_t *parent) {
     if (hid_rc == 0) {
         lv_obj_set_pos(zmk_widget_hid_indicators_status_obj(&hid_widget),
                        panel_x(MODIFIERS_HEIGHT, LOCKS_HEIGHT) - panel_x(0, ADDONS_HEIGHT), 0);
-    } else {
+    } else if (rc == 0) {
         rc = hid_rc;
+    }
+#endif
+#if RAW_HID_HEIGHT
+    int raw_hid_rc = sharp_mip_raw_hid_status_init(&raw_hid_widget, slot);
+    if (raw_hid_rc == 0) {
+        lv_obj_set_pos(sharp_mip_raw_hid_status_obj(&raw_hid_widget),
+                       panel_x(MODIFIERS_HEIGHT + LOCKS_HEIGHT, RAW_HID_HEIGHT) -
+                           panel_x(0, ADDONS_HEIGHT),
+                       0);
+    } else if (rc == 0) {
+        rc = raw_hid_rc;
     }
 #endif
     return rc;
@@ -562,16 +576,8 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     }
 
     int rc = 0;
-#if MODIFIERS_HEIGHT || LOCKS_HEIGHT
+#if MODIFIERS_HEIGHT || LOCKS_HEIGHT || RAW_HID_HEIGHT
     rc = mount_addons(obj);
-#endif
-#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID)
-    int raw_hid_rc = sharp_mip_raw_hid_status_init(&raw_hid_widget, obj);
-    if (raw_hid_rc == 0) {
-        lv_obj_align(sharp_mip_raw_hid_status_obj(&raw_hid_widget), LV_ALIGN_TOP_MID, 0, 0);
-    } else if (rc == 0) {
-        rc = raw_hid_rc;
-    }
 #endif
     memset(compact.wpm, 0, sizeof(compact.wpm));
     compact.next_sample = 0;
