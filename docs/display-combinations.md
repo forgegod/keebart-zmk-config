@@ -163,6 +163,11 @@ Bind `&sharp_mip_central_style_next` without arguments. The behavior uses `BEHAV
 - **Opt-in DTSI node:** Include `<behaviors/sharp_mip_central_style_next.dtsi>` in a keymap to define `sharp_mip_central_style_next: csty_nxt` (8-character node name, matching ZMK v0.3's `ZMK_SPLIT_RUN_BEHAVIOR_DEV_LEN` limit).
 - **Hardware verification:** **Passed** on physical Sofle Choc Pro BT DE (`5094a73`, CI run `51543384314`). Operator flashed both `sofle_choc_pro_de_art_left.uf2` and `sofle_choc_pro_de_art_right.uf2` and confirmed `RAISE + F` (6 central styles) and `RAISE + G` (3 peripheral art themes) work as expected.
 
+## Raw HID Host Telemetry & ZMK Studio USB Coexistence
+
+- **Hardware verification:** **Passed (operator-approved coexistence)** on physical Sofle Choc Pro BT DE (`5af630c`, CI run `52494784723`, `36/36` jobs green). Operator confirmed Bluetooth connectivity, flashed `sofle_choc_pro_de_left_raw_hid.uf2` with both `studio-rpc-usb-uart` (`CONFIG_ZMK_STUDIO=y`) and `CONFIG_SHARP_MIP_CENTRAL_RAW_HID=y`, ran `forgegod/zzeneg-qmk-hid-host` on Windows (`PID 0x615e`), verified the upright `68×22` slot displays live time, volume, and Windows keyboard layout without overlap while the browser's ZMK Studio WebSerial USB interface unlocks and reads the live keymap simultaneously, and explicitly authorized relaxing the `AGENTS.md` guardrail ahead of Windows weather provider support.
+- **Policy update:** `AGENTS.md` and `boards/shields/sharp_mip/presets.json` now approve opt-in Raw HID targets coexisting with `studio-rpc-usb-uart` + `CONFIG_ZMK_STUDIO=y` (`CONFIG_SHARP_MIP_CENTRAL_RAW_HID` remains `default n`). `sofle_choc_pro_de_left_raw_hid` also enables `CONFIG_SHARP_MIP_CENTRAL_RAW_HID_WEATHER=y` (renders alongside volume once a host sends `0xAF`; live weather display remains pending host Windows weather support).
+
 ## Verification
 
 ```bash

@@ -42,27 +42,28 @@ need endpoints on the controller. These settings apply to the build that opts
 in. Default builds compile out the add-on and keep the standard USB and BLE
 descriptors.
 
-The style must reserve a slot and mount the widget. On the LVGL display queue,
-keep a zero-initialized `struct sharp_mip_raw_hid_status` alive through deletion
-of its label. Include `widgets/raw_hid_status.h`, call
-`sharp_mip_raw_hid_status_init(&widget, parent)`, then position
-`sharp_mip_raw_hid_status_obj(&widget)` once initialization succeeds. Reserve
-68 px of width and up to 63 px of height (seven 9-pixel rows) in the style's
-upright coordinates. A rotated style is responsible for orienting that slot.
-The existing screens leave the widget unmounted.
+The Default and Compact central styles reserve a `68×22` px upright slot (two
+8 px UNSCII rows at `y=2` and `y=12`, rotated `±90°` onto the landscape-addressed
+Sharp MiP panel to match `CONFIG_SHARP_MIP_ROTATE_180`). On the LVGL display
+queue, keep a zero-initialized `struct sharp_mip_raw_hid_status` alive through
+`LV_EVENT_DELETE`, call `sharp_mip_raw_hid_status_init(&widget, parent)`, and
+position `sharp_mip_raw_hid_status_obj(&widget)` inside the style's add-on band.
+Row 1 packs time and layout (`HH:MM DE`, or `--:--` when disconnected). Row 2
+prioritizes volume and weather (`80% 21C`, dropping `C` to `100% -10` when
+needed to preserve digits within 8 columns; or `Vol 80%` / `21 C` alone), and
+falls back to media (`title`, `compact_media`, or `artist`; playback status is
+omitted in the compact 2-row slot) only when neither volume nor weather is
+active.
 
-The widget uses one LVGL 8 label with static text storage. Budget headroom in
-`CONFIG_LV_Z_MEM_POOL_SIZE` for the label, its styles and event callback, and
-any other widgets sharing the pool. Start with 1024 bytes above the existing
-pool size for an integrated screen and measure actual peak use. On a dedicated
-display queue, check the high-water mark with all intended fields and widgets
-active. Try increasing `CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE` by
-512 bytes if the existing build has little headroom. These are starting
-increments for measurement on the target.
+The widget draws into a static `68×22` LVGL 8 canvas buffer (`1,496` B in BSS)
+and uses `CONFIG_LV_Z_MEM_POOL_SIZE=8192` via `Kconfig.defconfig`. On a
+dedicated display queue, check the high-water mark with all intended fields and
+widgets active, and increase `CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE`
+by 512 bytes if the existing build has little headroom.
 
 The host normally sends time once per minute even when its row is disabled.
 After 125 seconds without a valid report, or when USB disconnects, the widget
-shows `--:--` if time is enabled and is hidden otherwise. Change-only fields
+shows `--:--` if time is enabled and clears its slot otherwise. Change-only fields
 reappear when the host sends fresh values.
 
 ## Host configuration
