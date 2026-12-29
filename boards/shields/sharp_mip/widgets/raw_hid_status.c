@@ -42,12 +42,10 @@ static void format_rows(char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1],
     }
 
     char line[24] = {0};
-    bool layout_placed = false;
     ARG_UNUSED(line);
-    ARG_UNUSED(layout_placed);
 
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_TIME)
-    char time_buf[6];
+    char time_buf[8];
     if (state->fields & SHARP_MIP_RAW_HID_HAS_TIME) {
         snprintf(time_buf, sizeof(time_buf), "%02u:%02u", (unsigned int)state->hour,
                  (unsigned int)state->minute);
@@ -58,7 +56,6 @@ static void format_rows(char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1],
     if ((state->fields & SHARP_MIP_RAW_HID_HAS_LAYOUT) && state->layout[0] != '\0') {
         snprintf(line, sizeof(line), "%s %.2s", time_buf, state->layout);
         copy_row(rows[0], line);
-        layout_placed = true;
     } else
 #endif
     {
@@ -67,7 +64,6 @@ static void format_rows(char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1],
 #elif IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_LAYOUT)
     if ((state->fields & SHARP_MIP_RAW_HID_HAS_LAYOUT) && state->layout[0] != '\0') {
         copy_row(rows[0], state->layout);
-        layout_placed = true;
     }
 #endif
 
@@ -79,8 +75,12 @@ static void format_rows(char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1],
     if (next_row < SHARP_MIP_RAW_HID_STATUS_ROWS &&
         (state->fields & SHARP_MIP_RAW_HID_HAS_VOLUME) &&
         (state->fields & SHARP_MIP_RAW_HID_HAS_WEATHER)) {
-        snprintf(line, sizeof(line), "V%u%% %dC", (unsigned int)state->volume,
-                 (int)state->temperature);
+        int written = snprintf(line, sizeof(line), "%u%% %dC", (unsigned int)state->volume,
+                               (int)state->temperature);
+        if (written > MAX_COLS) {
+            snprintf(line, sizeof(line), "%u%% %d", (unsigned int)state->volume,
+                     (int)state->temperature);
+        }
         copy_row(rows[next_row++], line);
     } else
 #endif
@@ -100,13 +100,6 @@ static void format_rows(char rows[SHARP_MIP_RAW_HID_STATUS_ROWS][MAX_COLS + 1],
         }
 #endif
     }
-
-#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_LAYOUT)
-    if (!layout_placed && next_row < SHARP_MIP_RAW_HID_STATUS_ROWS &&
-        (state->fields & SHARP_MIP_RAW_HID_HAS_LAYOUT) && state->layout[0] != '\0') {
-        copy_row(rows[next_row++], state->layout);
-    }
-#endif
 
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RAW_HID_MEDIA)
     if (next_row < SHARP_MIP_RAW_HID_STATUS_ROWS) {

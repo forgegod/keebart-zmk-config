@@ -48,8 +48,12 @@ Sharp MiP panel to match `CONFIG_SHARP_MIP_ROTATE_180`). On the LVGL display
 queue, keep a zero-initialized `struct sharp_mip_raw_hid_status` alive through
 `LV_EVENT_DELETE`, call `sharp_mip_raw_hid_status_init(&widget, parent)`, and
 position `sharp_mip_raw_hid_status_obj(&widget)` inside the style's add-on band.
-Row 1 packs time and layout (`HH:MM DE` or `--:--` when disconnected); row 2
-shows volume, weather, or media.
+Row 1 packs time and layout (`HH:MM DE`, or `--:--` when disconnected). Row 2
+prioritizes volume and weather (`80% 21C`, dropping `C` to `100% -10` when
+needed to preserve digits within 8 columns; or `Vol 80%` / `21 C` alone), and
+falls back to media (`title`, `compact_media`, or `artist`; playback status is
+omitted in the compact 2-row slot) only when neither volume nor weather is
+active.
 
 The widget draws into a static `68×22` LVGL 8 canvas buffer (`1,496` B in BSS)
 and uses `CONFIG_LV_Z_MEM_POOL_SIZE=8192` via `Kconfig.defconfig`. On a
