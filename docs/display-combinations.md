@@ -96,10 +96,73 @@ The relay protocol uses `0xCC` from the device and `0xCD` to the device. Host op
 
 ## Keebart paired presets
 
-The optional `pairedPresets` array in [presets.json](../boards/shields/sharp_mip/presets.json)
-describes matching left and right screens. All ten entries have `implemented: false`.
-Schema version 1, `presets`, `centralStyles`, `centralAddons`, runtime artwork indices
-and default firmware selections are unchanged.
+The ten [paired designs](../boards/shields/sharp_mip/presets.json) each supply a
+full-screen left and right view. Use the regular Sharp MiP board targets. Set
+the same two options on **both halves**, for example in the board's `.conf` file.
+
+```ini
+CONFIG_SHARP_MIP_KEEBART_PRESET=y
+CONFIG_SHARP_MIP_KEEBART_PRESET_FAMYLIAR=y
+```
+
+The first flag defaults to `n`. The second selects one design from the table.
+Horizon is the default when only the first flag is set. Changing designs
+requires rebuilding and reflashing both halves. Paired mode takes over the
+screen. Leave style, add-on, artwork and runtime switch options off, including
+the dedicated `_art` targets. Turning off paired mode restores the existing
+display options and keeps the saved artwork indices intact.
+
+| Choice suffix after `CONFIG_SHARP_MIP_KEEBART_PRESET_` | Animation |
+| --- | --- |
+| `KEEBART_HORIZON` | events |
+| `FAMYLIAR`, `FOREST_FRIENDS`, `FROG_POND` | balanced |
+| `KEEBART_WORLDWAVE`, `KEEBART_WORLDWAVE_CRAB` | always |
+| `ROLLING`, `UNIX`, `VIM`, `Z16068` | balanced |
+
+Keep `studio-rpc-usb-uart` and `CONFIG_ZMK_STUDIO=y` on the left for USB Studio.
+[build.yaml](../build.yaml) includes matching Corne Choc Pro pairs for Horizon
+and Famyliar. Both views honor `CONFIG_SHARP_MIP_WIDGET_INVERTED` and
+`CONFIG_SHARP_MIP_ROTATE_180`. The shield enforces a 4,096-byte minimum
+dedicated display stack. ZMK v0.3 declares its 2,048-byte thread default before
+the shield. The build applies the larger minimum when compiling display
+`main.c`. Check the size of `display_work_stack_area` in the ELF or link map.
+
+### Battery and split status
+
+- **Events** redraws on changes without a preset timer. **Balanced** requests
+  frames every 100 ms for ten seconds after input, then every 500 ms until
+  sixty seconds, then waits for events. **Always** requests 100 ms frames
+  throughout active use. Idle and sleep pause all three modes. The display
+  queue updates changed rows only. Prefer Horizon for fewer redraws.
+- On paired builds with the pinned module, `CONFIG_SHARP_MIP_KEEBART_SYNC`
+  defaults to `y`. [Status sync](#opt-in-peripheral-status-sync-ussync)
+  carries central battery and USB power, WPM, modifiers, locks, active profile
+  and layer index. An encrypted BLE characteristic on the right supplies
+  its battery and USB power to the left and accepts transport, bonded and connected
+  masks for five profiles, and Caps Word from the left. Sync adds
+  split traffic. Set the option to `n` on both halves for local status only.
+- The left uses printable Studio layer names with an `L<n>` fallback. The
+  right uses local `CONFIG_ZMK_LAYER_PERIPHERAL_LABEL_<n>` labels or `L<n>`.
+  The right provides `OFFLINE` when disconnected and `SYNCING` while waiting
+  for central state or when sync is disabled. Which fields appear depends
+  on the design. Charging icons indicate USB power.
+- Only the latest key label is available on the left. The display bridge
+  sends no key labels and keeps no keystroke history. Right-side reactions
+  use local presses and synced WPM. The WPM chart stores ten speed samples.
+- Before relying on a pair, check panel orientation and contrast, split
+  reconnect, charging icons, layer and profile changes, idle and wake, and
+  Studio access over USB on hardware. Battery life and panel behavior have
+  not been measured on a physical pair.
+
+### Flash measurements
+
+`flashDeltaBytes` gives the signed change for each half from the linker's
+FLASH usage on Corne Choc Pro. Baselines are 380,360 bytes for the Studio
+left and 274,864 bytes for the right. Negative numbers indicate savings.
+Measurements use ZMK v0.3, Zephyr `dacab4875df7`, Zephyr SDK 0.16.8, the
+`sharp_mip` shield and paired sync enabled for all ten pairs. Compare linked
+firmware sizes with the same toolchain and flags. UF2 file size includes
+packaging overhead.
 
 ### Sources
 
@@ -107,6 +170,8 @@ and default firmware selections are unchanged.
   at `699909b08b70ac8bfe2d445a198482fd2893961f`. Run `west update keebart-display-presets`
   in the West workspace to fetch the data checkout. Each community `entry` is relative
   to `keebart-display-presets/presets/community/<id>/`. The project has no Zephyr module.
+  CMake uses `ZEPHYR_KEEBART_DISPLAY_PRESETS_MODULE_DIR` when supplied and
+  otherwise looks under `${WEST_TOPDIR}/keebart-display-presets`.
 - [keebart_presets/](../boards/shields/sharp_mip/keebart_presets/) contains only the
   MIT ABI header `mip_preset.h`, drawing helpers `mip_canvas.h` and Sharp MiP
   `presets/keebart_horizon/preset.c` from [Keebart/zmk-config](https://github.com/Keebart/zmk-config/tree/cd98db39164f61fb94646432bb9293331dce58db/boards/shields/sharp_mip/display)
@@ -121,7 +186,7 @@ and default firmware selections are unchanged.
 | `id`, `name`, `tagline`, `description`, `author` | Stable ID, display copy and author (`name`, `github`). |
 | `sourceFork`, `pinnedRef` | Repository and full commit for the Sharp MiP source. |
 | `animationMode` | First-line Sharp MiP directive (`events`, `balanced` or `always`). Horizon has no directive and defaults to `events`. |
-| `kconfigEnableSymbol`, `kconfigSymbol`, `implemented` | Proposed gate `CONFIG_SHARP_MIP_KEEBART_PRESET` and choice `CONFIG_SHARP_MIP_KEEBART_PRESET_<UPPER_ID>`. Offer a selection only when implemented. |
+| `kconfigEnableSymbol`, `kconfigSymbol`, `implemented` | Build gate `CONFIG_SHARP_MIP_KEEBART_PRESET` and choice `CONFIG_SHARP_MIP_KEEBART_PRESET_<UPPER_ID>`. Offer a selection only when implemented. |
 | `boards`, `displays` | Top-level boards mirror Sharp MiP. Each display records upstream `supported`, relative `entry` and `boards`. An absent variant uses `false`, `null` and `[]`. |
 | `license` | `code`, `artwork`, `cleared`, `attributions` and `noticePath`. Clearance applies to use within the listed Sharp MiP preset under the [recorded terms](../THIRD_PARTY_NOTICES.md#keebart-paired-presets). Preserve Worldwave's reserved works, photo credits and z16068 icon licenses. |
 
@@ -163,7 +228,7 @@ Bind `&sharp_mip_art_next` without arguments. The central broadcasts each press 
 
 ## Opt-in Peripheral Status Sync (`ussync`)
 
-`config/west.yml` pins `zmk-peripheral-status-sync` (`forgegod/mctechnology17-zmk-peripheral-status-sync` @ `fc84b4a4b806cb0b7ddb7b9d01f69e82708aece1`, 26/26 `.c`/`.h` files `SPDX-License-Identifier: MIT`, recorded in `THIRD_PARTY_NOTICES.md`). All module options (`ZMK_PERIPHERAL_STATUS_SYNC_WPM`, `_MODIFIERS`, `_PROFILE`, `_LAYER`, `_CENTRAL_BATTERY`, `_HID_INDICATORS`, and peripheral state flags) default to `n`, so default art-only peripheral builds incur zero extra BLE split traffic and keep `&sharp_mip_art_next` behavior unchanged.
+`config/west.yml` pins `zmk-peripheral-status-sync` (`forgegod/mctechnology17-zmk-peripheral-status-sync` @ `fc84b4a4b806cb0b7ddb7b9d01f69e82708aece1`, 26/26 `.c`/`.h` files `SPDX-License-Identifier: MIT`, recorded in `THIRD_PARTY_NOTICES.md`). Outside paired mode, the module options (`ZMK_PERIPHERAL_STATUS_SYNC_WPM`, `_MODIFIERS`, `_PROFILE`, `_LAYER`, `_CENTRAL_BATTERY`, `_HID_INDICATORS`, and peripheral state flags) default to `n`, so default art-only peripheral builds incur zero extra BLE split traffic and keep `&sharp_mip_art_next` behavior unchanged.
 
 | Kconfig option | Default | Effect |
 | --- | --- | --- |

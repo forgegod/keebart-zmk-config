@@ -45,6 +45,73 @@ config SHARP_MIP_WIDGET_INVERTED
 config SHARP_MIP_ROTATE_180
     bool "Rotate Sharp MIP display 180 degrees"
 
+if SHARP_MIP_KEEBART_PRESET
+
+choice SHARP_MIP_KEEBART_PRESET_ID
+    prompt "Paired Keebart design"
+    default SHARP_MIP_KEEBART_PRESET_KEEBART_HORIZON
+
+config SHARP_MIP_KEEBART_PRESET_KEEBART_HORIZON
+    bool "Keebart Horizon"
+
+config SHARP_MIP_KEEBART_PRESET_FAMYLIAR
+    bool "Famyliar"
+
+config SHARP_MIP_KEEBART_PRESET_FOREST_FRIENDS
+    bool "Forest Friends"
+
+config SHARP_MIP_KEEBART_PRESET_FROG_POND
+    bool "Frog Pond"
+
+config SHARP_MIP_KEEBART_PRESET_KEEBART_WORLDWAVE
+    bool "Keebart Worldwave"
+
+config SHARP_MIP_KEEBART_PRESET_KEEBART_WORLDWAVE_CRAB
+    bool "Worldwave Crab Nebula"
+
+config SHARP_MIP_KEEBART_PRESET_ROLLING
+    bool "rolling Layer Strip"
+
+config SHARP_MIP_KEEBART_PRESET_UNIX
+    bool "unix Layer Strip"
+
+config SHARP_MIP_KEEBART_PRESET_VIM
+    bool "vim Layer Strip"
+
+config SHARP_MIP_KEEBART_PRESET_Z16068
+    bool "Z16068 Layer Strip"
+
+endchoice
+
+# ZMK v0.3 allocates the dedicated queue with the thread stack symbol.
+config ZMK_DISPLAY_WORK_QUEUE_DEDICATED_STACK_SIZE
+    int "Minimum paired display stack (bytes)"
+    range 4096 65536
+    default 4096
+
+config SHARP_MIP_KEEBART_SYNC
+    bool "Sync paired display status over the split link"
+    depends on ZMK_SPLIT && ZEPHYR_ZMK_PERIPHERAL_STATUS_SYNC_MODULE
+    default y
+    select ZMK_PERIPHERAL_STATUS_SYNC_WPM if ZMK_SPLIT_ROLE_CENTRAL
+    select ZMK_PERIPHERAL_STATUS_SYNC_MODIFIERS if ZMK_SPLIT_ROLE_CENTRAL
+    select ZMK_PERIPHERAL_STATUS_SYNC_PROFILE if ZMK_SPLIT_ROLE_CENTRAL && ZMK_BLE
+    select ZMK_PERIPHERAL_STATUS_SYNC_LAYER if ZMK_SPLIT_ROLE_CENTRAL
+    select ZMK_PERIPHERAL_STATUS_SYNC_CENTRAL_BATTERY
+    select ZMK_PERIPHERAL_STATUS_SYNC_HID_INDICATORS
+    select ZMK_WPM_PERIPHERAL if !ZMK_SPLIT_ROLE_CENTRAL
+    select ZMK_MODIFIERS_PERIPHERAL if !ZMK_SPLIT_ROLE_CENTRAL
+    select ZMK_PROFILE_PERIPHERAL if !ZMK_SPLIT_ROLE_CENTRAL
+    select ZMK_LAYER_PERIPHERAL if !ZMK_SPLIT_ROLE_CENTRAL
+
+# Accept fresh profile status after connection without writing it to flash.
+config ZMK_PROFILE_PERIPHERAL_SETTINGS
+    default n if SHARP_MIP_KEEBART_SYNC
+
+endif # SHARP_MIP_KEEBART_PRESET
+
+if !SHARP_MIP_KEEBART_PRESET
+
 config SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
     bool "Show Sharp MIP overlay for RGB adjustments"
     depends on ZMK_RGB_UNDERGLOW && (!ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL)
@@ -224,6 +291,12 @@ config SHARP_MIP_CENTRAL_RAW_HID_MEDIA
     bool "Show host media"
     depends on SHARP_MIP_CENTRAL_RAW_HID
     default n
+
+endif # !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+
+endif # !SHARP_MIP_KEEBART_PRESET
+
+if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 
 config SHARP_MIP_WIDGET_STATUS
     select LV_FONT_MONTSERRAT_18 if SHARP_MIP_CENTRAL_STYLE_DEFAULT

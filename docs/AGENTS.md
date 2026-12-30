@@ -12,6 +12,8 @@ Architecture, decisions, current config behavior, and change progress.
 
 CAPs describe the checked-out manifest and keymaps. An active CHG is the only progress authority. A planned fork pin is not the current `west.yml` revision.
 
+Keep paired preset build options and flash measurement baselines in `display-combinations.md`. Distinguish firmware build results from physical split and battery testing.
+
 ## Work Guidance
 
 Do not copy UF2 files or secrets into these docs. Keep the usage guide in `../Readme.md`.

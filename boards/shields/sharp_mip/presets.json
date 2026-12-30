@@ -711,7 +711,8 @@
           "pinnedRef": "699909b08b70ac8bfe2d445a198482fd2893961f"
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -45820, "right": -15524},
       "license": {
         "code": "MIT",
         "artwork": "MIT",
@@ -749,7 +750,8 @@
           "boards": ["corne_choc_pro", "sofle_choc_pro"]
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -37720, "right": -8804},
       "license": {
         "code": "MIT",
         "artwork": "MIT",
@@ -787,7 +789,8 @@
           "boards": []
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -36592, "right": -1592},
       "license": {
         "code": "MIT",
         "artwork": "MIT",
@@ -825,7 +828,8 @@
           "boards": []
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -43608, "right": -11828},
       "license": {
         "code": "MIT",
         "artwork": "MIT",
@@ -863,7 +867,8 @@
           "boards": []
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -35252, "right": 19400},
       "license": {
         "code": "MIT",
         "artwork": "MIT with CC BY 4.0 photo and reserved Worldwave works (NOTICE.md)",
@@ -905,7 +910,8 @@
           "boards": []
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -35252, "right": 26240},
       "license": {
         "code": "MIT",
         "artwork": "MIT with CC BY 4.0 photo and reserved Worldwave works (NOTICE.md)",
@@ -947,7 +953,8 @@
           "boards": ["corne_choc_pro", "sofle_choc_pro"]
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -47092, "right": -16660},
       "license": {
         "code": "MIT",
         "artwork": "MIT",
@@ -985,7 +992,8 @@
           "boards": ["corne_choc_pro", "sofle_choc_pro"]
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -46688, "right": -16456},
       "license": {
         "code": "MIT",
         "artwork": "MIT",
@@ -1023,7 +1031,8 @@
           "boards": ["corne_choc_pro", "sofle_choc_pro"]
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -46852, "right": -16840},
       "license": {
         "code": "MIT",
         "artwork": "MIT",
@@ -1061,7 +1070,8 @@
           "boards": []
         }
       },
-      "implemented": false,
+      "implemented": true,
+      "flashDeltaBytes": {"left": -47160, "right": -16456},
       "license": {
         "code": "MIT",
         "artwork": "MIT except for third-party icons (OFL-1.1, CC BY 4.0, Apache-2.0)",

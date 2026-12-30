@@ -5,6 +5,17 @@
  *
  */
 
+#ifdef CONFIG_SHARP_MIP_KEEBART_PRESET
+#include <lvgl.h>
+
+void keebart_preset_init(lv_obj_t *screen);
+
+lv_obj_t *zmk_display_status_screen(void) {
+    lv_obj_t *screen = lv_obj_create(NULL);
+    keebart_preset_init(screen);
+    return screen;
+}
+#else
 #if defined(CONFIG_ZMK_SPLIT) && !defined(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 #include "widgets/peripheral_status.h"
 #else
@@ -229,3 +240,4 @@ lv_obj_t *zmk_display_status_screen() {
 
     return screen;
 }
+#endif /* CONFIG_SHARP_MIP_KEEBART_PRESET */
