@@ -8,8 +8,10 @@
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/events/modifiers_state_changed.h>
 #include <zmk/events/wpm_state_changed.h>
+#include <zmk/hid.h>
 #include <zmk/hid_indicators.h>
 #include <zmk/keymap.h>
+#include <zmk/wpm.h>
 #if IS_ENABLED(CONFIG_ZMK_BLE)
 #include <zmk/ble.h>
 #include <zmk/events/ble_active_profile_changed.h>
@@ -25,42 +27,101 @@ static struct bt_gatt_read_params read_power;
 static struct bt_gatt_subscribe_params subscription;
 static uint16_t status_handle;
 static struct central_output last_output;
+static uint8_t retries;
+static void discover_power(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(power_work, discover_power);
 
-static void receive_power(const void *data, uint16_t length) {
-    if (data && length == sizeof(struct peripheral_power)) {
-        const struct peripheral_power *power = data;
-        k_spinlock_key_t key = k_spin_lock(&state_lock);
+/* Split discovery competes for ATT buffers on reconnect. Retry after 200,
+ * 400, 800, 1600 and 3200 ms, sharing one budget across read and CCC write. */
+static void retry_power(struct bt_conn *conn) {
+    k_spinlock_key_t key = k_spin_lock(&state_lock);
+    if (conn == peer && retries < 5) {
+        k_work_reschedule(&power_work, K_MSEC(200U << retries));
+        retries++;
+    }
+    k_spin_unlock(&state_lock, key);
+}
+
+static bool receive_power(struct bt_conn *conn, const struct peripheral_power *power) {
+    k_spinlock_key_t key = k_spin_lock(&state_lock);
+    bool current = conn == peer;
+    if (current) {
         pending.peripheral_battery = power->level <= 100 ? power->level : KSM_BATTERY_UNKNOWN;
         pending.peripheral_charging = power->charging != 0;
-        k_spin_unlock(&state_lock, key);
+    }
+    k_spin_unlock(&state_lock, key);
+    if (current) {
         request_frame();
     }
+    return current;
 }
 
 static uint8_t power_notify(struct bt_conn *conn, struct bt_gatt_subscribe_params *params,
                             const void *data, uint16_t length) {
-    receive_power(data, length);
-    return data ? BT_GATT_ITER_CONTINUE : BT_GATT_ITER_STOP;
+    /* Zephyr also reports a failed CCC write here with NULL data. Only the
+     * subscribe completion schedules a retry for that failure. */
+    if (!data || (length == sizeof(struct peripheral_power) && !receive_power(conn, data))) {
+        return BT_GATT_ITER_STOP;
+    }
+    return BT_GATT_ITER_CONTINUE;
+}
+
+static void power_subscribed(struct bt_conn *conn, uint8_t err,
+                             struct bt_gatt_subscribe_params *params) {
+    if (err) {
+        retry_power(conn);
+        return;
+    }
+    k_spinlock_key_t key = k_spin_lock(&state_lock);
+    bool current = conn == peer;
+    if (current) {
+        status_handle = params->value_handle;
+        last_output.transport = UINT8_MAX;
+    }
+    k_spin_unlock(&state_lock, key);
+    if (current) {
+        request_frame();
+    }
 }
 
 static uint8_t power_found(struct bt_conn *conn, uint8_t err, struct bt_gatt_read_params *params,
                            const void *data, uint16_t length) {
-    if (!err && data && length == sizeof(struct peripheral_power)) {
-        uint16_t handle = params->by_uuid.start_handle;
-        subscription.notify = power_notify;
-        subscription.value = BT_GATT_CCC_NOTIFY;
-        subscription.min_security = BT_SECURITY_L2;
-        subscription.value_handle = handle;
-        subscription.ccc_handle = handle + 1; /* CCC immediately follows our value. */
-        atomic_set_bit(subscription.flags, BT_GATT_SUBSCRIBE_FLAG_VOLATILE);
-        bt_gatt_subscribe(conn, &subscription);
-        k_spinlock_key_t key = k_spin_lock(&state_lock);
-        status_handle = handle;
-        last_output.transport = UINT8_MAX;
-        k_spin_unlock(&state_lock, key);
-        receive_power(data, length);
+    if (err || !data || length != sizeof(struct peripheral_power)) {
+        retry_power(conn);
+        return BT_GATT_ITER_STOP;
+    }
+    if (!receive_power(conn, data)) {
+        return BT_GATT_ITER_STOP;
+    }
+    uint16_t handle = params->by_uuid.start_handle;
+    subscription.notify = power_notify;
+    subscription.subscribe = power_subscribed;
+    subscription.value = BT_GATT_CCC_NOTIFY;
+    subscription.min_security = BT_SECURITY_L2;
+    subscription.value_handle = handle;
+    subscription.ccc_handle = handle + 1; /* CCC immediately follows our value. */
+    atomic_set_bit(subscription.flags, BT_GATT_SUBSCRIBE_FLAG_VOLATILE);
+    if (bt_gatt_subscribe(conn, &subscription)) {
+        retry_power(conn);
     }
     return BT_GATT_ITER_STOP;
+}
+
+static void discover_power(struct k_work *work) {
+    k_spinlock_key_t key = k_spin_lock(&state_lock);
+    struct bt_conn *conn = peer ? bt_conn_ref(peer) : NULL;
+    k_spin_unlock(&state_lock, key);
+    if (!conn) {
+        return;
+    }
+    read_power.func = power_found;
+    read_power.by_uuid.uuid = status_uuid;
+    read_power.by_uuid.start_handle = BT_ATT_FIRST_ATTRIBUTE_HANDLE;
+    read_power.by_uuid.end_handle = BT_ATT_LAST_ATTRIBUTE_HANDLE;
+    if (bt_gatt_read(conn, &read_power)) {
+        retry_power(conn);
+    }
+    bt_conn_unref(conn);
 }
 
 #endif
@@ -81,14 +142,12 @@ static void secured(struct bt_conn *conn, bt_security_t level, enum bt_security_
     }
     peer = bt_conn_ref(conn);
     pending.peripheral_connected = true;
-    k_spin_unlock(&state_lock, key);
 #if KEEBART_SPLIT_STATUS
-    read_power.func = power_found;
-    read_power.by_uuid.uuid = status_uuid;
-    read_power.by_uuid.start_handle = BT_ATT_FIRST_ATTRIBUTE_HANDLE;
-    read_power.by_uuid.end_handle = BT_ATT_LAST_ATTRIBUTE_HANDLE;
-    bt_gatt_read(conn, &read_power);
+    retries = 0;
+    /* Give the keyboard split service first access to ATT buffers. */
+    k_work_reschedule(&power_work, K_MSEC(100));
 #endif
+    k_spin_unlock(&state_lock, key);
     request_frame();
 }
 
@@ -99,6 +158,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason) {
         peer = NULL;
 #if KEEBART_SPLIT_STATUS
         status_handle = 0;
+        k_work_cancel_delayable(&power_work);
 #endif
         pending.peripheral_connected = false;
         pending.peripheral_battery = KSM_BATTERY_UNKNOWN;

@@ -120,8 +120,8 @@ display options and keeps the saved artwork indices intact.
 | `ROLLING`, `UNIX`, `VIM`, `Z16068` | balanced |
 
 Keep `studio-rpc-usb-uart` and `CONFIG_ZMK_STUDIO=y` on the left for USB Studio.
-[build.yaml](../build.yaml) includes matching Corne Choc Pro pairs for Horizon
-and Famyliar. Both views honor `CONFIG_SHARP_MIP_WIDGET_INVERTED` and
+[build.yaml](../build.yaml) includes matching Corne Choc Pro pairs for Horizon,
+Famyliar and Worldwave. Both views honor `CONFIG_SHARP_MIP_WIDGET_INVERTED` and
 `CONFIG_SHARP_MIP_ROTATE_180`. The shield enforces a 4,096-byte minimum
 dedicated display stack. ZMK v0.3 declares its 2,048-byte thread default before
 the shield. The build applies the larger minimum when compiling display
@@ -134,21 +134,28 @@ the shield. The build applies the larger minimum when compiling display
   sixty seconds, then waits for events. **Always** requests 100 ms frames
   throughout active use. Idle and sleep pause all three modes. The display
   queue updates changed rows only. Prefer Horizon for fewer redraws.
-- On paired builds with the pinned module, `CONFIG_SHARP_MIP_KEEBART_SYNC`
-  defaults to `y`. [Status sync](#opt-in-peripheral-status-sync-ussync)
+- Paired split builds require `CONFIG_ZMK_SPLIT_BLE=y`. With the pinned
+  module, `CONFIG_SHARP_MIP_KEEBART_SYNC` defaults to `y`.
+  [Status sync](#opt-in-peripheral-status-sync-ussync)
   carries central battery and USB power, WPM, modifiers, locks, active profile
   and layer index. An encrypted BLE characteristic on the right supplies
   its battery and USB power to the left and accepts transport, bonded and connected
-  masks for five profiles, and Caps Word from the left. Sync adds
-  split traffic. Set the option to `n` on both halves for local status only.
+  masks for five profiles, and Caps Word from the left. The left retries a
+  failed read or subscription up to five times per connection and cancels
+  pending retries on disconnect. Sync adds split traffic. Set the option
+  to `n` on both halves for local status only.
 - The left uses printable Studio layer names with an `L<n>` fallback. The
   right uses local `CONFIG_ZMK_LAYER_PERIPHERAL_LABEL_<n>` labels or `L<n>`.
   The right provides `OFFLINE` when disconnected and `SYNCING` while waiting
-  for central state or when sync is disabled. Which fields appear depends
-  on the design. Charging icons indicate USB power.
+  for a layer event on the current connection or when sync is disabled.
+  The pinned module suppresses unchanged layer events, so the first layer
+  change may be needed to leave `SYNCING`. Which fields appear depends on
+  the design. Charging icons indicate USB power.
 - Only the latest key label is available on the left. The display bridge
-  sends no key labels and keeps no keystroke history. Right-side reactions
-  use local presses and synced WPM. The WPM chart stores ten speed samples.
+  sends no key labels and keeps no keystroke history. Each half counts and
+  locates its own physical presses. Remote presses still wake animations
+  on the left. Right-side reactions use local presses and synced WPM. The WPM
+  chart stores ten speed samples.
 - Before relying on a pair, check panel orientation and contrast, split
   reconnect, charging icons, layer and profile changes, idle and wake, and
   Studio access over USB on hardware. Battery life and panel behavior have

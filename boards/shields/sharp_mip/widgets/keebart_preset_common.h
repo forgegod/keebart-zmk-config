@@ -243,12 +243,15 @@ static int handle_event(const zmk_event_t *eh) {
     k_spinlock_key_t key = k_spin_lock(&state_lock);
     if (pos && pos->state) {
         last_input_ms = k_uptime_get_32();
-        pending.key_press_count++;
-        const struct zmk_physical_layout *const *layouts;
-        size_t count = zmk_physical_layouts_get_list(&layouts);
-        int selected = zmk_physical_layouts_get_selected();
-        size_t keys = selected >= 0 && (size_t)selected < count ? layouts[selected]->keys_len : 0;
-        keebart_position(&pending, keys, pos->position);
+        if (pos->source == ZMK_POSITION_STATE_CHANGE_SOURCE_LOCAL) {
+            pending.key_press_count++;
+            const struct zmk_physical_layout *const *layouts;
+            size_t count = zmk_physical_layouts_get_list(&layouts);
+            int selected = zmk_physical_layouts_get_selected();
+            size_t keys =
+                selected >= 0 && (size_t)selected < count ? layouts[selected]->keys_len : 0;
+            keebart_position(&pending, keys, pos->position);
+        }
     }
     preset_event(eh);
     k_spin_unlock(&state_lock, key);

@@ -8,11 +8,14 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_SHARP_MIP_WIDGET_STATUS)
     if(CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE LESS CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED_STACK_SIZE)
       set(stack_header "${CMAKE_CURRENT_BINARY_DIR}/keebart_display_stack.h")
       file(CONFIGURE OUTPUT "${stack_header}" CONTENT [[
+#ifdef SHARP_MIP_KEEBART_DISPLAY_MAIN
 #undef CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE
 #define CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED_STACK_SIZE
+#endif
 ]])
       set_property(SOURCE "${CMAKE_SOURCE_DIR}/src/display/main.c" DIRECTORY "${CMAKE_SOURCE_DIR}"
-                   APPEND PROPERTY COMPILE_OPTIONS "-include" "${stack_header}")
+                   APPEND PROPERTY COMPILE_DEFINITIONS SHARP_MIP_KEEBART_DISPLAY_MAIN)
+      target_compile_options(app PRIVATE "SHELL:-include ${stack_header}")
     endif()
 
     zephyr_library_include_directories(keebart_presets)

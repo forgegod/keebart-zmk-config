@@ -14,6 +14,7 @@
 #endif
 #if IS_ENABLED(CONFIG_ZMK_MODIFIERS_PERIPHERAL_SOURCE_SYNCED)
 #include <zmk/events/modifiers_peripheral_state_changed.h>
+#include <zmk/modifiers_peripheral.h>
 #endif
 #if IS_ENABLED(CONFIG_ZMK_PROFILE_PERIPHERAL_SOURCE_SYNCED)
 #include <zmk/events/profile_peripheral_state_changed.h>
@@ -21,7 +22,13 @@
 #endif
 #if IS_ENABLED(CONFIG_ZMK_WPM_PERIPHERAL_SOURCE_SYNCED)
 #include <zmk/events/wpm_peripheral_state_changed.h>
+#include <zmk/wpm_peripheral.h>
 #endif
+
+/* The status module caches values across connections. A host output write or
+ * an unrelated status event cannot establish the layer for this session. */
+static bool status_received;
+static bool layer_synced;
 
 #if KEEBART_SPLIT_STATUS
 static struct peripheral_power power_state(void) {
@@ -44,7 +51,6 @@ static ssize_t write_output(struct bt_conn *conn, const struct bt_gatt_attr *att
         return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
     }
     k_spinlock_key_t key = k_spin_lock(&state_lock);
-    pending.peripheral_connected = true;
     pending.transport = output->transport;
     pending.profiles_bonded = output->bonded & BIT_MASK(KSM_PROFILE_COUNT);
     pending.profiles_connected = output->connected & BIT_MASK(KSM_PROFILE_COUNT);
@@ -87,15 +93,15 @@ ZMK_SUBSCRIPTION(keebart_power, zmk_usb_conn_state_changed);
 static void preset_snapshot(ksm_state_t *state) {
     state->peripheral_battery = local_battery();
     state->peripheral_charging = local_charging();
-    /* pending tracks whether this link has delivered status. The ABI flag
-     * always reports the actual link, even while waiting for the first update. */
-    bool received = state->peripheral_connected;
-    state->peripheral_connected = zmk_split_bt_peripheral_is_connected();
+    k_spinlock_key_t key = k_spin_lock(&state_lock);
+    bool received = status_received;
+    bool have_layer = layer_synced;
+    k_spin_unlock(&state_lock, key);
     if (!state->peripheral_connected) {
         set_layer(state, 0, "OFFLINE");
         return;
     }
-    if (!received || !IS_ENABLED(CONFIG_ZMK_LAYER_PERIPHERAL_SOURCE_SYNCED)) {
+    if (!have_layer) {
         set_layer(state, 0, "SYNCING");
     }
     if (!received) {
@@ -106,8 +112,10 @@ static void preset_snapshot(ksm_state_t *state) {
     state->wpm = zmk_wpm_peripheral_get_state();
 #endif
 #if IS_ENABLED(CONFIG_ZMK_LAYER_PERIPHERAL_SOURCE_SYNCED)
-    struct zmk_layer_peripheral_state layer = zmk_layer_peripheral_get_state();
-    set_layer(state, layer.index, layer.label);
+    if (have_layer) {
+        struct zmk_layer_peripheral_state layer = zmk_layer_peripheral_get_state();
+        set_layer(state, layer.index, layer.label);
+    }
 #endif
 #if IS_ENABLED(CONFIG_ZMK_MODIFIERS_PERIPHERAL_SOURCE_SYNCED)
     state->mods = keebart_mods(zmk_modifiers_peripheral_get_state());
@@ -127,7 +135,8 @@ static void preset_snapshot(ksm_state_t *state) {
     state->central_charging = zmk_peripheral_status_sync_get_central_battery_charging();
 #endif
 #if IS_ENABLED(CONFIG_ZMK_PERIPHERAL_STATUS_SYNC_HID_INDICATORS)
-    state->locks |= zmk_peripheral_status_sync_get_hid_indicators();
+    state->locks |= zmk_peripheral_status_sync_get_hid_indicators() &
+                    (KSM_LOCK_NUM | KSM_LOCK_CAPS | KSM_LOCK_SCROLL);
 #endif
 #endif
 }
@@ -136,7 +145,11 @@ static void preset_event(const zmk_event_t *eh) {
     const struct zmk_split_peripheral_status_changed *link =
         as_zmk_split_peripheral_status_changed(eh);
     if (link) {
-        pending.peripheral_connected = false;
+        pending.peripheral_connected = link->connected;
+    }
+    if (link && !link->connected) {
+        status_received = false;
+        layer_synced = false;
         pending.transport = KSM_TRANSPORT_NONE;
         pending.profiles_bonded = pending.profiles_connected = pending.locks = pending.wpm = 0;
         memset(pending.wpm_history, 0, sizeof(pending.wpm_history));
@@ -157,8 +170,15 @@ ZMK_SUBSCRIPTION(keebart, zmk_split_peripheral_status_changed);
 #if IS_ENABLED(CONFIG_ZMK_PERIPHERAL_STATUS_SYNC_RECEIVER)
 static int synced_event(const zmk_event_t *eh) {
     k_spinlock_key_t key = k_spin_lock(&state_lock);
-    pending.peripheral_connected = true;
-    preset_event(eh);
+    if (pending.peripheral_connected) {
+        status_received = true;
+#if IS_ENABLED(CONFIG_ZMK_LAYER_PERIPHERAL_SOURCE_SYNCED)
+        if (as_zmk_layer_peripheral_state_changed(eh)) {
+            layer_synced = true;
+        }
+#endif
+        preset_event(eh);
+    }
     k_spin_unlock(&state_lock, key);
     request_frame();
     return ZMK_EV_EVENT_BUBBLE;
