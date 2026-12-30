@@ -2,6 +2,40 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_SHARP_MIP_WIDGET_STATUS)
   zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
   zephyr_library_sources(custom_status_screen.c)
 
+  if((NOT CONFIG_ZMK_SPLIT OR CONFIG_ZMK_SPLIT_ROLE_CENTRAL) AND
+     CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY)
+    function(sharp_mip_insert_rgb_control_overlay)
+      get_target_property(app_sources app SOURCES)
+      list(FIND app_sources "src/keymap.c" keymap_index)
+      if(keymap_index EQUAL -1)
+        get_target_property(app_source_dir app SOURCE_DIR)
+        list(FIND app_sources "${app_source_dir}/src/keymap.c" keymap_index)
+      endif()
+      if(keymap_index EQUAL -1)
+        message(FATAL_ERROR "Sharp MIP RGB overlay requires src/keymap.c in app SOURCES")
+      endif()
+
+      # ZMK_SUBSCRIPTION entries in .event_subscription follow object link order.
+      list(INSERT app_sources ${keymap_index}
+           "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/widgets/rgb_control_overlay.c")
+      set_property(TARGET app PROPERTY SOURCES "${app_sources}")
+    endfunction()
+
+    # The shield can load before ZMK registers the app sources.
+    cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL sharp_mip_insert_rgb_control_overlay)
+  endif()
+
+  # The upstream workflow packages only binaries. Inspect the final GNU map here.
+  if(CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY AND CONFIG_LD_LINKER_SCRIPT_SUPPORTED)
+    set(overlay_role central)
+    if(CONFIG_ZMK_SPLIT AND NOT CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+      set(overlay_role peripheral)
+    endif()
+    set_property(GLOBAL APPEND PROPERTY extra_post_build_commands
+      COMMAND ${PYTHON_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/../../../scripts/check_rgb_overlay.py"
+              "${KERNEL_MAP_NAME}" "${overlay_role}")
+  endif()
+
   if(CONFIG_SHARP_MIP_KEEBART_PRESET)
     # v0.3 declares its 2048-byte thread default before shield Kconfig. Apply
     # the paired minimum only to the translation unit allocating that stack.
@@ -95,28 +129,6 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_SHARP_MIP_WIDGET_STATUS)
     zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_CENTRAL_HID_INDICATORS widgets/hid_indicators_status.c)
     zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_CENTRAL_RAW_HID src/raw_hid_telemetry.c)
     zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_CENTRAL_RAW_HID widgets/raw_hid_status.c)
-    if(CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY)
-      function(sharp_mip_insert_rgb_control_overlay)
-        get_target_property(app_sources app SOURCES)
-        list(FIND app_sources "src/keymap.c" keymap_index)
-        if(keymap_index EQUAL -1)
-          get_target_property(app_source_dir app SOURCE_DIR)
-          list(FIND app_sources "${app_source_dir}/src/keymap.c" keymap_index)
-        endif()
-        if(keymap_index EQUAL -1)
-          message(FATAL_ERROR "Sharp MIP RGB overlay requires src/keymap.c in app SOURCES")
-        endif()
-
-        # ZMK_SUBSCRIPTION entries in .event_subscription follow object link order.
-        # Verify the final order in the CI linker map.
-        list(INSERT app_sources ${keymap_index}
-             "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/widgets/rgb_control_overlay.c")
-        set_property(TARGET app PROPERTY SOURCES "${app_sources}")
-      endfunction()
-
-      # The shield can load before ZMK registers the app sources.
-      cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL sharp_mip_insert_rgb_control_overlay)
-    endif()
   else()
     zephyr_library_sources(widgets/art.c)
     if(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP OR CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)

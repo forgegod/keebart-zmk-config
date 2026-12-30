@@ -5,16 +5,20 @@
  *
  */
 
+#include <zephyr/sys/util.h>
+
+#define SHARP_MIP_RGB_OVERLAY_ACTIVE                                                              \
+    (IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY) &&                                  \
+     (!IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)))
+
+#if SHARP_MIP_RGB_OVERLAY_ACTIVE
+#include "widgets/rgb_control_overlay.h"
+#endif
+
 #ifdef CONFIG_SHARP_MIP_KEEBART_PRESET
 #include <lvgl.h>
 
 void keebart_preset_init(lv_obj_t *screen);
-
-lv_obj_t *zmk_display_status_screen(void) {
-    lv_obj_t *screen = lv_obj_create(NULL);
-    keebart_preset_init(screen);
-    return screen;
-}
 #else
 #if defined(CONFIG_ZMK_SPLIT) && !defined(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 #include "widgets/peripheral_status.h"
@@ -24,10 +28,6 @@ lv_obj_t *zmk_display_status_screen(void) {
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
-
-#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY)
-#include "widgets/rgb_control_overlay.h"
-#endif
 
 #define SHARP_MIP_CENTRAL_SWITCH_ACTIVE                                                            \
     (IS_ENABLED(CONFIG_SHARP_MIP_WIDGET_STATUS) &&                                                 \
@@ -205,12 +205,14 @@ int sharp_mip_central_style_next(void) {
 }
 #endif
 
-lv_obj_t *zmk_display_status_screen() {
+#endif /* CONFIG_SHARP_MIP_KEEBART_PRESET */
 
-    lv_obj_t *screen;
-    screen = lv_obj_create(NULL);
+lv_obj_t *zmk_display_status_screen(void) {
+    lv_obj_t *screen = lv_obj_create(NULL);
 
-#if SHARP_MIP_CENTRAL_SWITCH_ACTIVE
+#ifdef CONFIG_SHARP_MIP_KEEBART_PRESET
+    keebart_preset_init(screen);
+#elif SHARP_MIP_CENTRAL_SWITCH_ACTIVE
     lv_obj_t *root = lv_obj_create(screen);
     lv_obj_remove_style_all(root);
     lv_obj_set_size(root, 160, CANVAS_SIZE);
@@ -234,10 +236,10 @@ lv_obj_t *zmk_display_status_screen() {
     lv_obj_align(zmk_widget_status_obj(&status_widget), LV_ALIGN_TOP_LEFT, 0, 0);
 #endif
 
-#if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY)
+#if SHARP_MIP_RGB_OVERLAY_ACTIVE
+    /* The opaque overlay must be the last sibling above either display mode. */
     sharp_mip_rgb_control_overlay_init(screen);
 #endif
 
     return screen;
 }
-#endif /* CONFIG_SHARP_MIP_KEEBART_PRESET */

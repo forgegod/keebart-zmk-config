@@ -17,7 +17,7 @@
 #include <zmk/rgb_underglow.h>
 
 #include "rgb_control_overlay.h"
-#include "util.h"
+#include "draw.h"
 
 #define PORTRAIT_WIDTH CANVAS_SIZE
 #define PORTRAIT_HEIGHT 160

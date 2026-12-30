@@ -108,8 +108,10 @@ CONFIG_SHARP_MIP_KEEBART_PRESET_FAMYLIAR=y
 The first flag defaults to `n`. The second selects one design from the table.
 Horizon is the default when only the first flag is set. Changing designs
 requires rebuilding and reflashing both halves. Paired mode takes over the
-screen. Leave style, add-on, artwork and runtime switch options off, including
-the dedicated `_art` targets. Turning off paired mode restores the existing
+screen. Leave style, artwork and runtime switches off. The
+[RGB overlay](#rgb-control-overlay) is the only supported add-on in paired
+mode. Use regular targets and leave the dedicated `_art` targets for runtime
+artwork switching. Turning off paired mode restores the existing
 display options and keeps the saved artwork indices intact.
 
 | Choice suffix after `CONFIG_SHARP_MIP_KEEBART_PRESET_` | Animation |
@@ -126,6 +128,47 @@ Famyliar and Worldwave. Both views honor `CONFIG_SHARP_MIP_WIDGET_INVERTED` and
 dedicated display stack. ZMK v0.3 declares its 2,048-byte thread default before
 the shield. The build applies the larger minimum when compiling display
 `main.c`. Check the size of `display_work_stack_area` in the ELF or link map.
+
+### RGB control overlay
+
+On RGB boards such as Sofle Choc Pro DE, add these lines to the shared
+`.conf` for either a paired design or Mix & Match. Both halves must have
+underglow and the custom Sharp MiP status screen enabled.
+
+```ini
+CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY=y
+CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY_TIMEOUT_MS=1500
+```
+
+Only the central or standalone display shows RGB feedback. The overlay is
+off by default. Its timeout defaults to 2,000 ms and accepts 500–10,000 ms.
+Direct `&rgb_ug` bindings for `RGB_EFF`, `RGB_EFR`, `RGB_HUI`, `RGB_HUD`,
+`RGB_SAI`, `RGB_SAD`, `RGB_BRI` and `RGB_BRD` restart the timer. The toggle
+binding leaves the timer alone. Keep saturation and brightness steps at
+50 or below.
+
+The Sofle Choc Pro DE Frog Pond pair in [build.yaml](../build.yaml) uses
+the same RGB settings on each half. The central LVGL pool defaults to
+8,192 bytes with the overlay. The paired peripheral keeps 4,096 bytes.
+The [post-build check](../scripts/check_rgb_overlay.py) reads `zephyr/zmk.map`
+and reports free FLASH and RAM in the build log. It requires the central
+overlay position listener to precede the keymap listener and rejects any
+peripheral build that links the overlay.
+
+Local Frog Pond measurements with ZMK v0.3, Zephyr `dacab4875df7` and
+Zephyr SDK 0.16.9 used a 1,500 ms timeout and Studio on the left. Both
+halves linked a 4,096-byte display stack. The right UF2 was byte-identical
+with the overlay setting on and off.
+
+| Sofle Choc Pro DE | Free FLASH (bytes) | Free RAM (bytes) |
+| --- | ---: | ---: |
+| Left | 442,032 | 162,746 |
+| Right | 549,144 | 213,684 |
+
+On hardware, check the text orientation and contrast against the preset.
+Press an adjustment twice, then leave the keyboard untouched. The latest
+frame should reappear after the last timeout, even on Horizon with no new
+events. The right display should keep showing its own view throughout.
 
 ### Battery and split status
 

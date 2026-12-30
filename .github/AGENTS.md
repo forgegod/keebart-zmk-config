@@ -36,6 +36,8 @@ A unicode pin change is still built by the existing user-config workflow. Do not
 
 Run `node scripts/check-product-records.mjs` locally. Report the firmware workflow as unrun unless a GitHub run was actually observed.
 
+For Sharp MiP RGB overlay jobs, check the West Build log for the listener order or peripheral exclusion and free FLASH and RAM bytes. The shield runs `scripts/check_rgb_overlay.py` before the reusable workflow packages the firmware.
+
 ## Child DOX Index
 
 None.

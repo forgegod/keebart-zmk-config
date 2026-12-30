@@ -86,6 +86,7 @@ This repository is the Keebart ZMK user config. It owns board definitions, keyma
 - `CONFIG_SHARP_MIP_KEEBART_PRESET` is default-off. Build one matching full-screen design per half, keep USB Studio on the left and verify at least 4096 bytes of dedicated display stack.
 - Paired split builds require BLE. Use the pinned status module and paired BLE characteristic for telemetry only. Wait for a fresh layer event after reconnect and count physical presses on their originating half. Keep the latest label local and never retain key history.
 - Keep paired smoke builds in `build.yaml` for all three animation modes with both halves for each selected design.
+- Accept the RGB overlay and timeout in one shared configuration for both halves in paired and Mix & Match modes. Only central or standalone builds link the overlay before the keymap, raise the LVGL pool default to 8192 bytes and mount the overlay last. Keep the matching Sofle Frog Pond smoke pair.
 - Local `firmware/` and `current/` UF2 drops are not source. Do not stage them with record or pin changes.
 - Do not flash, push, or dispatch the build workflow without an explicit request.
 - The usage document is `Readme.md`. Do not replace it with a blueprint README.
@@ -97,7 +98,7 @@ This repository is the Keebart ZMK user config. It owns board definitions, keyma
 | `docs/AGENTS.md` | Architecture, decisions, capabilities, and change records. |
 | `config/AGENTS.md` | West manifest, keymaps, and conf files. |
 | `.github/AGENTS.md` | Firmware build and record-check workflows. |
-| `scripts/AGENTS.md` | Record validation, display art conversion, preset audits and host tests. |
+| `scripts/AGENTS.md` | Record validation, display art conversion, preset audits, RGB linker checks and host tests. |
 | `boards/shields/sharp_mip/keebart_presets/AGENTS.md` | MIT Sharp MiP ABI and Horizon source imports. |
 
 Root owns the rest of `boards/` (including the `pairedPresets` catalog), `build.yaml`, `assets/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `Readme.md`. Keep paired designs separate from runtime artwork indices. Track OLED availability as metadata only.
