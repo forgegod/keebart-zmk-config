@@ -59,7 +59,7 @@ The table records the six pinned source checkouts and scopes clearance to the co
 - **Gem and Elemental options.** Gem's central WPM chart defaults to a fixed range with maximum 100. Its crystal animation is peripheral-only. Elemental defaults to a background and animation at 250 ms per frame, with shadow and outline enabled. Its renderer always uppercases the layer name despite the declared `CAPITALIZATION` option. LVGL compatibility is based on source inspection.
 - **OLED add-ons.** `widgets/modifiers.c` reads explicit modifiers on `zmk_keycode_state_changed`. `widgets/hid_indicators.c` reads Caps, Num, and Scroll Lock bits on `zmk_hid_indicators_changed`. The pinned lock widget leaves its label blank when its sprite options are disabled. The planned text indicators need their own renderer.
 - **Raw HID provenance.** nice-oled builds its local Raw HID events, dispatcher, USB transport, and optional BLE HOG transport. Those four C files and their three headers lack copyright and SPDX headers. The root README and `ZMK_RAW_HID/README-ZMK_RAW_HID.md` explicitly credit ports from `zzeneg/zmk-raw-hid` and `zzeneg/zmk-nice-view-hid`. The root README also credits `badjeff/zmk-hid-io` generally. The inspected Raw HID files contain no direct attribution to those projects and establish no independent reuse grant. The MIT companion does not clear the firmware.
-- **Reference-only exclusions.** `zzeneg/zmk-raw-hid`, `badjeff/zmk-hid-io`, `forgegod/zzeneg-zmk-nice-view-hid`, and `haerttrich/zmk-nice-custom` lack a root `LICENSE` and supply no code or assets for this change. `Keebart/display-presets` also lacks a root `LICENSE` and is limited to visual and UX inspiration for an original Compact implementation.
+- **Reference-only exclusions.** `zzeneg/zmk-raw-hid`, `badjeff/zmk-hid-io`, `forgegod/zzeneg-zmk-nice-view-hid`, and `haerttrich/zmk-nice-custom` lack a root `LICENSE` and supply no code or assets for this change. Compact uses `Keebart/display-presets` only for visual and UX inspiration. The [paired preset catalog](#keebart-paired-presets) relies on individual community licenses.
 
 ### Verified Raw HID Host Protocol
 
@@ -93,6 +93,49 @@ The relay protocol uses `0xCC` from the device and `0xCD` to the device. Host op
   - `sofle_choc_pro` (`default_layout`): central `(x=6.12, y=0.78, w=0.74, h=1.76)`, peripheral `(x=8.12, y=0.78, w=0.74, h=1.76)`, `replaces_positions: []`, `rotation_deg: 180`.
   - `piantor_pro_bt`: `verified: false` (pending live photo verification).
 - **Presets** — Five presets are cleared (`random_boot_balloon_mountain`, `static_mountain`, `static_balloon`, `anim_urchin_loop`, `central_bongo_cat`). Only `slideshow_hammerbeam` remains uncleared. All presets require LVGL 8, support `CONFIG_SHARP_MIP_WIDGET_INVERTED`, and require reflashing.
+
+## Keebart paired presets
+
+The optional `pairedPresets` array in [presets.json](../boards/shields/sharp_mip/presets.json)
+describes matching left and right screens. All ten entries have `implemented: false`.
+Schema version 1, `presets`, `centralStyles`, `centralAddons`, runtime artwork indices
+and default firmware selections are unchanged.
+
+### Sources
+
+- [config/west.yml](../config/west.yml) pins [zmkee/keebart-display-presets](https://github.com/zmkee/keebart-display-presets/tree/699909b08b70ac8bfe2d445a198482fd2893961f)
+  at `699909b08b70ac8bfe2d445a198482fd2893961f`. Run `west update keebart-display-presets`
+  in the West workspace to fetch the data checkout. Each community `entry` is relative
+  to `keebart-display-presets/presets/community/<id>/`. The project has no Zephyr module.
+- [keebart_presets/](../boards/shields/sharp_mip/keebart_presets/) contains only the
+  MIT ABI header `mip_preset.h`, drawing helpers `mip_canvas.h` and Sharp MiP
+  `presets/keebart_horizon/preset.c` from [Keebart/zmk-config](https://github.com/Keebart/zmk-config/tree/cd98db39164f61fb94646432bb9293331dce58db/boards/shields/sharp_mip/display)
+  (`keebart-studio` at `cd98db39164f61fb94646432bb9293331dce58db`). Resolve Horizon's
+  Sharp MiP entry from this local directory. The contest repository has no root
+  license. Exclude its tools, SDK, animation helpers and official sources from imports.
+
+### Reading the catalog
+
+| Fields | Meaning |
+| --- | --- |
+| `id`, `name`, `tagline`, `description`, `author` | Stable ID, display copy and author (`name`, `github`). |
+| `sourceFork`, `pinnedRef` | Repository and full commit for the Sharp MiP source. |
+| `animationMode` | First-line Sharp MiP directive (`events`, `balanced` or `always`). Horizon has no directive and defaults to `events`. |
+| `kconfigEnableSymbol`, `kconfigSymbol`, `implemented` | Proposed gate `CONFIG_SHARP_MIP_KEEBART_PRESET` and choice `CONFIG_SHARP_MIP_KEEBART_PRESET_<UPPER_ID>`. Offer a selection only when implemented. |
+| `boards`, `displays` | Top-level boards mirror Sharp MiP. Each display records upstream `supported`, relative `entry` and `boards`. An absent variant uses `false`, `null` and `[]`. |
+| `license` | `code`, `artwork`, `cleared`, `attributions` and `noticePath`. Clearance applies to use within the listed Sharp MiP preset under the [recorded terms](../THIRD_PARTY_NOTICES.md#keebart-paired-presets). Preserve Worldwave's reserved works, photo credits and z16068 icon licenses. |
+
+Keep both `sharp_mip_68x160` and `oled_64x128` keys even for future OLED-only entries.
+Horizon, Famyliar, Rolling, Unix and Vim have OLED counterparts. Horizon's OLED
+record identifies the separate contest pin and uses an entry relative to
+`presets/official/keebart_horizon/`. OLED availability is metadata only for future
+wired/QMK work. It grants no source clearance and enables no build target.
+
+When updating the community pin, compare each folder's `preset.json`, animation
+directive and license files with the catalog. The separately maintained clean-room
+audit tool `scripts/sync_keebart_presets.py` accepts `--presets-repo` for the
+checkout and `--manifest` for this catalog in `--check` mode. Review artwork
+permissions and update the notices alongside the pin.
 
 ## Artwork clearance status
 

@@ -95,5 +95,6 @@ This repository is the Keebart ZMK user config. It owns board definitions, keyma
 | `config/AGENTS.md` | West manifest, keymaps, and conf files. |
 | `.github/AGENTS.md` | Firmware build and record-check workflows. |
 | `scripts/AGENTS.md` | Dependency-free record validator and display art converter. |
+| `boards/shields/sharp_mip/keebart_presets/AGENTS.md` | MIT Sharp MiP ABI and Horizon source imports. |
 
-Root owns `boards/`, `build.yaml`, `assets/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `Readme.md`.
+Root owns the rest of `boards/` (including the `pairedPresets` catalog), `build.yaml`, `assets/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `Readme.md`. Keep paired designs separate from runtime artwork indices. Track OLED availability as metadata only.

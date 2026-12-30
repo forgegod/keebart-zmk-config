@@ -6,6 +6,8 @@ manifest:
       url-base: https://github.com/urob
     - name: forgegod
       url-base: https://github.com/forgegod
+    - name: zmkee
+      url-base: https://github.com/zmkee
     # Additional modules containing boards/shields/custom code can be listed here as well
     # See https://docs.zephyrproject.org/3.2.0/develop/west/manifest.html#projects
   projects:
@@ -31,5 +33,9 @@ manifest:
       remote: forgegod
       repo-path: mctechnology17-zmk-peripheral-status-sync
       revision: fc84b4a4b806cb0b7ddb7b9d01f69e82708aece1
+    # Data only. Community presets carry individual licenses under presets/community/.
+    - name: keebart-display-presets
+      remote: zmkee
+      revision: 699909b08b70ac8bfe2d445a198482fd2893961f
   self:
     path: config
