@@ -33,9 +33,15 @@ def nonblank(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def checked_path(parent, path):
+    if path.is_symlink() or parent.resolve() not in path.resolve().parents:
+        raise ValueError(f"{path}: symlink or path outside {parent}")
+    return path
+
+
 def preset_file(folder, relative):
-    path = folder / relative
-    if not path.is_file() or folder.resolve() not in path.resolve().parents:
+    path = checked_path(folder, folder / relative)
+    if not path.is_file():
         raise ValueError(f"{path}: expected a file within the preset folder")
     return path
 
@@ -69,17 +75,23 @@ def license_evidence(folder):
     text = preset_file(folder, "LICENSE").read_text(encoding="utf-8-sig").strip()
     if not text:
         raise ValueError("empty LICENSE")
-    spdx = re.search(r"SPDX-License-Identifier:[ \t]*(\S[^\r\n]*)", text)
+    spdx = re.search(r"SPDX-License-Identifier:([^\r\n]*)", text)
     if spdx:
         code = spdx.group(1).partition("*/")[0].strip()
+        if not code:
+            raise ValueError("empty SPDX-License-Identifier in LICENSE")
     elif re.match(r"(?:The )?MIT License\b", text, re.IGNORECASE):
         code = "MIT"
     elif re.match(r"Apache License\s+Version 2\.0\b", text, re.IGNORECASE):
         code = "Apache-2.0"
     else:
-        code = text.splitlines()[0].strip()
+        code = "UNKNOWN"
 
-    evidence = [folder / "CREDITS.md", *sorted((folder / "licenses").glob("*"))]
+    credits = checked_path(folder, folder / "CREDITS.md")
+    licenses = checked_path(folder, folder / "licenses")
+    evidence = [credits]
+    if licenses.exists():
+        evidence.extend(checked_path(folder, p) for p in sorted(licenses.iterdir()))
     return {
         "code": code,
         "attributions": [p.relative_to(folder).as_posix() for p in evidence if p.is_file()],
@@ -125,13 +137,24 @@ def read_preset(folder):
 
 
 def audit(repo):
+    community = (repo / "presets/community").resolve(strict=True)
+    if repo.resolve() not in community.parents:
+        raise ValueError(f"presets/community resolves outside the checkout: {community}")
     records = []
-    for folder in sorted((repo / "presets/community").iterdir()):
-        if folder.is_dir():
-            try:
-                records.append(read_preset(folder))
-            except ValueError as exc:
-                raise ValueError(f"{folder}: {exc}") from exc
+    symbols = {}
+    for folder in sorted(community.iterdir()):
+        checked_path(community, folder)
+        if not folder.is_dir():
+            continue
+        try:
+            record = read_preset(folder)
+        except ValueError as exc:
+            raise ValueError(f"{folder}: {exc}") from exc
+        symbol = record["kconfigSymbol"]
+        if symbol in symbols:
+            raise ValueError(f"duplicate kconfigSymbol {symbol} for {symbols[symbol]} and {folder.name}")
+        symbols[symbol] = folder.name
+        records.append(record)
     if not records:
         raise ValueError(f"{repo}/presets/community: no community presets")
     return records
@@ -146,6 +169,20 @@ def check_fields(location, expected, actual):
             check_fields(f"{location}.{field}", value, actual[field])
     elif type(expected) is not type(actual) or expected != actual:
         raise ValueError(f"{location}: expected {expected!r}, found {actual!r}")
+
+
+def attribution_paths(items):
+    """The product manifest can cite evidence in prose instead of listing paths."""
+    paths = []
+    for item in items:
+        if item.startswith("licenses/") or len(item.split()) == 1:
+            paths.append(item)
+            continue
+        for word in item.split():
+            ref = word.rstrip(".,;")
+            if ref == "CREDITS.md" or ref.startswith("licenses/"):
+                paths.append(ref)
+    return sorted(paths)
 
 
 def check_manifest(path, records):
@@ -166,9 +203,13 @@ def check_manifest(path, records):
         actual = by_id.pop(key, None)
         if actual is None:
             raise ValueError(f"{path}: missing community preset {key}")
-        # Artwork clearance and attribution text are reviewed downstream.
-        expected = {**record, "license": {"code": record["license"]["code"]}}
-        check_fields(f"{path}: {key}", expected, actual)
+        license_info = actual.get("license")
+        if isinstance(license_info, dict):
+            items = license_info.get("attributions")
+            if not isinstance(items, list) or not all(map(nonblank, items)):
+                raise ValueError(f"{path}: {key} requires license.attributions as a list of strings")
+            license_info = {**license_info, "attributions": attribution_paths(items)}
+        check_fields(f"{path}: {key}", record, {**actual, "license": license_info})
     for key, entry in by_id.items():
         if entry.get("sourceFork") == SOURCE:
             raise ValueError(f"{path}: stale community preset {key}")
@@ -206,11 +247,13 @@ def main():
     parser.add_argument("--presets-repo", required=True, type=Path,
                         help="checkout containing presets/community")
     parser.add_argument("--manifest", type=Path,
-                        help="compare source fields and code licenses with this presets.json")
+                        help="compare source fields, code licenses and attribution paths "
+                             "with this presets.json")
     parser.add_argument("--sdk-dir", type=Path,
                         help="include directory for mip_preset.h and mip_canvas.h with --check-ram")
     parser.add_argument("--check-ram", action="store_true",
-                        help=f"compile trusted Sharp MiP sources with cc and use size to check "
+                        help="compile trusted Sharp MiP sources with cc and use GNU-compatible "
+                             "size -B -d (Berkeley format) to check "
                              f".data + .bss <= {RAM_LIMIT} bytes per preset")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true",

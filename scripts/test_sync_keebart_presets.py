@@ -4,7 +4,6 @@ SPDX-License-Identifier: MIT
 """
 
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,6 +79,28 @@ class PresetAuditTests(unittest.TestCase):
         self.assertEqual(sharp["displays"], {SHARP: mip, OLED: absent})
         self.assertEqual(oled["displays"], {SHARP: absent, OLED: wired})
 
+    def test_community_must_resolve_inside_checkout(self):
+        self.preset("snow")
+        with tempfile.TemporaryDirectory() as external:
+            target = Path(external) / "community"
+            self.community.rename(target)
+            self.community.symlink_to(target, target_is_directory=True)
+            self.cli("--emit-json", error="community")
+
+    def test_symlinked_preset_directory_is_rejected(self):
+        folder = self.preset("snow")
+        target = self.repo / "snow"
+        folder.rename(target)
+        folder.symlink_to(target, target_is_directory=True)
+        self.cli("--emit-json", error="symlink")
+
+    def test_duplicate_kconfig_symbol_is_rejected(self):
+        self.preset("snow")
+        if (self.community / "SNOW").exists():
+            self.skipTest("requires a case-sensitive filesystem")
+        self.preset("SNOW")
+        self.cli("--emit-json", error="CONFIG_SHARP_MIP_KEEBART_PRESET_SNOW")
+
     def test_animation_only_on_first_line(self):
         for mode in ("events", "balanced", "always"):
             self.preset(mode, source=f"// Animation: {mode}\n")
@@ -121,6 +142,41 @@ class PresetAuditTests(unittest.TestCase):
         path.symlink_to(other)
         self.cli("--emit-json", error="beta/LICENSE")
 
+    def test_symlinked_attribution_evidence_is_rejected(self):
+        folder = self.preset("art")
+        external = self.repo / "external"
+        external.mkdir()
+        (external / "A.txt").touch()
+        for name, target in (
+            ("CREDITS.md", external / "A.txt"),
+            ("licenses", external),
+            ("licenses/A.txt", external / "A.txt"),
+            ("licenses/B.txt", folder / "LICENSE"),
+            ("licenses/missing.txt", external / "missing.txt"),
+        ):
+            with self.subTest(name=name):
+                link = folder / name
+                link.parent.mkdir(exist_ok=True)
+                link.symlink_to(target, target_is_directory=target.is_dir())
+                try:
+                    self.cli("--emit-json", error=name)
+                finally:
+                    link.unlink()
+
+    def test_empty_spdx_identifier_is_rejected(self):
+        path = self.preset("art") / "LICENSE"
+        for text in ("SPDX-License-Identifier:", "/* SPDX-License-Identifier:   */",
+                     "SPDX-License-Identifier: \t\nMIT License\n"):
+            with self.subTest(text=text):
+                path.write_text(text)
+                self.cli("--emit-json", error="SPDX")
+
+    def test_unrecognized_license_is_unknown(self):
+        path = self.preset("art") / "LICENSE"
+        path.write_text("Copyright 2026 Ada\nCustom terms.\n")
+        record = json.loads(self.cli("--emit-json"))["pairedPresets"][0]
+        self.assertEqual(record["license"]["code"], "UNKNOWN")
+
     def test_license_and_attribution_evidence(self):
         folder = self.preset("art")
         (folder / "CREDITS.md").touch()
@@ -158,6 +214,47 @@ class PresetAuditTests(unittest.TestCase):
         self.cli("--check", "--manifest", manifest, error="ice")
         self.assertEqual(manifest.read_text(), changed)
 
+    def test_manifest_requires_current_attribution_paths(self):
+        folder = self.preset("art")
+        (folder / "CREDITS.md").touch()
+        (folder / "licenses").mkdir()
+        (folder / "licenses/icons.txt").touch()
+        manifest = self.repo / "presets.json"
+        data = json.loads(self.cli("--emit-json"))
+        license_info = data["pairedPresets"][0]["license"]
+        license_info.update(cleared=True, artwork="See credits")
+        manifest.write_text(json.dumps(data))
+        self.cli("--check", "--manifest", manifest)
+        del license_info["attributions"]
+        manifest.write_text(json.dumps(data))
+        self.cli("--check", "--manifest", manifest, error="attributions")
+        for paths in (
+            [], ["CREDITS.md"], ["CREDITS.md", "licenses/old.txt"],
+            ["CREDITS.md.old", "licenses/icons.txt"],
+            ["CREDITS.md", "licenses/icons.txt", "licenses/stale.txt"],
+        ):
+            with self.subTest(paths=paths):
+                license_info["attributions"] = paths
+                manifest.write_text(json.dumps(data))
+                self.cli("--check", "--manifest", manifest, error="attributions")
+
+    def test_manifest_checks_paths_cited_in_attribution_text(self):
+        folder = self.preset("art")
+        (folder / "CREDITS.md").touch()
+        (folder / "licenses").mkdir()
+        for name in ("a.txt", "b.txt"):
+            (folder / "licenses" / name).touch()
+        manifest = self.repo / "presets.json"
+        data = json.loads(self.cli("--emit-json"))
+        data["pairedPresets"][0]["license"]["attributions"] = [
+            "Copyright 2026 Ada", "See CREDITS.md.",
+            "Icons. See licenses/b.txt and licenses/a.txt.",
+        ]
+        manifest.write_text(json.dumps(data))
+        self.cli("--check", "--manifest", manifest)
+        (folder / "licenses/b.txt").unlink()
+        self.cli("--check", "--manifest", manifest, error="attributions")
+
     def test_manifest_rejects_missing_duplicate_and_stale_entries(self):
         self.preset("snow")
         record = json.loads(self.cli("--emit-json"))["pairedPresets"][0]
@@ -175,8 +272,26 @@ class PresetAuditTests(unittest.TestCase):
         self.preset("wired", (OLED,))
         self.cli("--check-ram")
 
-    @unittest.skipUnless(shutil.which("cc") and shutil.which("size"), "requires cc and size")
+    def require_ram_tools(self):
+        # Probe a known-good object separately so a broken preset still fails the test.
+        with tempfile.TemporaryDirectory() as temp:
+            obj = Path(temp) / "probe.o"
+            try:
+                subprocess.run(
+                    ["cc", "-std=c11", "-Os", "-ffreestanding", "-fno-common", "-fno-pic",
+                     "-fno-pie", "-Wall", "-Wextra", "-x", "c", "-c", "-", "-o", obj],
+                    input=b"int probe;\n", capture_output=True, check=True,
+                )
+                result = subprocess.run(["size", "-B", "-d", obj], check=True,
+                                        capture_output=True, text=True)
+            except (OSError, subprocess.CalledProcessError) as exc:
+                self.skipTest(f"requires compatible cc and size -B -d: {exc}")
+            lines = result.stdout.splitlines()
+            if len(lines) != 2 or lines[0].split()[:3] != ["text", "data", "bss"]:
+                self.skipTest("requires Berkeley-format size output")
+
     def test_ram_counts_data_and_bss_per_sharp_preset(self):
+        self.require_ram_tools()
         sdk = self.repo / "sdk headers"
         sdk.mkdir()
         (sdk / "mip_preset.h").write_text('#include "mip_canvas.h"\n')
