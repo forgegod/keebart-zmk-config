@@ -18,6 +18,8 @@ The Sharp MiP post-build check reads the final GNU linker map. Compare the ZMK p
 
 Cover a new evidence rule in `tests/records-evidence.test.mjs` with one accepted path and one rejected path.
 
+Keep runtime cycle order and settings compatibility cases in the compiled `test_keebart_helpers.py` harness. Check the published runtime capability flags, stable IDs, tokens, and Kconfig names in `test_sync_keebart_presets.py`.
+
 ## Verification
 
 Run `node scripts/check-product-records.mjs` and `node --test tests/records-evidence.test.mjs`.

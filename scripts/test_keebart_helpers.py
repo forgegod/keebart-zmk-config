@@ -6,12 +6,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "boards/shields/sharp_mip/src"
+SHIELD = Path(__file__).resolve().parents[1] / "boards/shields/sharp_mip"
+SRC = SHIELD / "src"
 
 HARNESS = r"""
 /* SPDX-License-Identifier: MIT */
 #include "keebart_key_label.h"
 #include "keebart_anim_cadence.h"
+#include "status.h"
 
 #include <assert.h>
 #include <string.h>
@@ -132,10 +134,84 @@ static void test_cadence(void) {
     }
 }
 
+static const char *warnings[4];
+static size_t warning_lengths[4];
+static size_t warning_count;
+
+static void record_warning(const char *token, size_t len) {
+    assert(warning_count < sizeof(warnings) / sizeof(warnings[0]));
+    warnings[warning_count] = token;
+    warning_lengths[warning_count++] = len;
+}
+
+static void test_cycle_order(void) {
+    static const char *const central[] = {
+        "default", "strata", "compact", "wpm_gauge", "battery_minimal", "bold_type",
+    };
+    static const char *const peripheral[] = {"balloon", "mountain", "urchin_loop"};
+    uint8_t bounded[] = {99, 0, 0, 0, 0, 0, 0, 99};
+    uint8_t *cycle = bounded + 1;
+
+    uint8_t count = sharp_mip_cycle_build("", central, 6, 0x3f, cycle, record_warning);
+    assert(count == 6 && warning_count == 0);
+    assert(memcmp(cycle, (uint8_t[]){0, 1, 2, 3, 4, 5}, count) == 0);
+    count = sharp_mip_cycle_build("", peripheral, 3, 0x03, cycle, record_warning);
+    assert(count == 2 && cycle[0] == 0 && cycle[1] == 1 && warning_count == 0);
+
+    const char custom[] = " \tcompact\r , strata, compact,default_extra, ,BOLD_TYPE,\vbold_type\n";
+    count = sharp_mip_cycle_build(custom, central, 6, 0x35, cycle, record_warning);
+    assert(count == 4 && warning_count == 3);
+    assert(memcmp(cycle, (uint8_t[]){2, 5, 0, 4}, count) == 0);
+    assert(warning_lengths[0] == 6 && memcmp(warnings[0], "strata", 6) == 0);
+    assert(warning_lengths[1] == 13 && memcmp(warnings[1], "default_extra", 13) == 0);
+    assert(warning_lengths[2] == 9 && memcmp(warnings[2], "BOLD_TYPE", 9) == 0);
+    assert(bounded[0] == 99 && bounded[7] == 99);
+
+    uint8_t next = 99;
+    assert(sharp_mip_cycle_next(cycle, count, 0, &next) && next == 4);
+    assert(sharp_mip_cycle_next(cycle, count, 4, &next) && next == 2);
+    assert(!sharp_mip_cycle_next(cycle, count, 3, &next) && next == 2);
+
+    warning_count = 0;
+    count = sharp_mip_cycle_build(",urchin_loop,mountain,urchin_loop,balloon,", peripheral, 3,
+                                  0x06, cycle, record_warning);
+    assert(count == 2 && cycle[0] == 2 && cycle[1] == 1 && warning_count == 1);
+    assert(warning_lengths[0] == 7 && memcmp(warnings[0], "balloon", 7) == 0);
+    assert(sharp_mip_cycle_next(cycle, count, 2, &next) && next == 1);
+    assert(sharp_mip_cycle_next(cycle, count, 1, &next) && next == 2);
+
+    count = sharp_mip_cycle_build("", peripheral, 3, 0x04, cycle, record_warning);
+    assert(count == 1 && cycle[0] == 2 && !sharp_mip_cycle_next(cycle, count, 2, &next));
+    count = sharp_mip_cycle_build("", peripheral, 3, 0, cycle, record_warning);
+    assert(count == 0 && !sharp_mip_cycle_next(cycle, count, 2, &next) && next == 2);
+}
+
+static void test_cycle_settings(void) {
+    const uint8_t legacy[] = {2};
+    assert(sharp_mip_cycle_restore_valid(legacy, sizeof(legacy), 0, 0x07));
+    assert(!sharp_mip_cycle_restore_valid(legacy, sizeof(legacy), 0, 0x03));
+
+    const uint8_t central[] = {4, 0};
+    assert(sharp_mip_cycle_restore_valid(central, sizeof(central), 0, 0x35));
+    assert(!sharp_mip_cycle_restore_valid(central, sizeof(central), 2, 0x35));
+    assert(!sharp_mip_cycle_restore_valid(central, sizeof(central), 0, 0x25));
+
+    const uint8_t random_boot[] = {2, UINT8_MAX};
+    assert(sharp_mip_cycle_restore_valid(random_boot, sizeof(random_boot), UINT8_MAX, 0x07));
+    assert(!sharp_mip_cycle_restore_valid(random_boot, sizeof(random_boot), 0, 0x07));
+    assert(!sharp_mip_cycle_restore_valid(random_boot, sizeof(random_boot), 1, 0x07));
+    assert(!sharp_mip_cycle_restore_valid(random_boot, sizeof(random_boot), UINT8_MAX, 0x03));
+    assert(!sharp_mip_cycle_restore_valid(random_boot, 0, UINT8_MAX, 0x07));
+    assert(!sharp_mip_cycle_restore_valid(random_boot, 3, UINT8_MAX, 0x07));
+    assert(!sharp_mip_cycle_restore_valid((uint8_t[]){UINT8_MAX}, 1, 0, 0xff));
+}
+
 int main(void) {
     test_ascii();
     test_labels();
     test_cadence();
+    test_cycle_order();
+    test_cycle_settings();
     return 0;
 }
 """
@@ -149,6 +225,7 @@ def main():
         subprocess.run(
             [
                 "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wpedantic",
+                "-DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH=1", "-I", SHIELD / "widgets",
                 "-I", SRC, SRC / "keebart_key_label.c", harness, "-o", binary,
             ],
             check=True,

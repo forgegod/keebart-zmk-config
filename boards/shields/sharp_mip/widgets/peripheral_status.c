@@ -8,10 +8,23 @@
 #include <errno.h>
 #include <zephyr/kernel.h>
 
-#define SHARP_MIP_PRESET_ANIMATED IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP)
+#define SHARP_MIP_PRESET_ANIMATED                                                                 \
+    (IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP) &&                                     \
+     !IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH))
 #define SHARP_MIP_PRESET_RANDOM_BOOT                                                               \
     (!IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN) &&                                      \
-     !IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON) && !SHARP_MIP_PRESET_ANIMATED)
+     !IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON) &&                                       \
+     !IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP))
+
+#define ART_BALLOON_ENABLED                                                                      \
+    (IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_BALLOON) || SHARP_MIP_PRESET_RANDOM_BOOT ||         \
+     IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_INCLUDE_BALLOON))
+#define ART_MOUNTAIN_ENABLED                                                                     \
+    (IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN) || SHARP_MIP_PRESET_RANDOM_BOOT ||        \
+     IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_INCLUDE_MOUNTAIN))
+#define ART_URCHIN_ENABLED                                                                       \
+    (IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP) ||                                    \
+     IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM))
 
 #if SHARP_MIP_PRESET_RANDOM_BOOT
 #include <zephyr/random/random.h>
@@ -35,11 +48,20 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/ble.h>
 
 #include "peripheral_status.h"
+#include "status.h"
+
+enum sharp_mip_art_id {
+    SHARP_MIP_ART_BALLOON = 0,
+    SHARP_MIP_ART_MOUNTAIN = 1,
+    SHARP_MIP_ART_URCHIN = 2,
+    SHARP_MIP_ART_COUNT,
+    SHARP_MIP_ART_PRESET_RANDOM_BOOT = UINT8_MAX,
+};
 
 LV_IMG_DECLARE(balloon);
 LV_IMG_DECLARE(mountain);
 
-#if SHARP_MIP_PRESET_ANIMATED || IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
+#if ART_URCHIN_ENABLED
 LV_IMG_DECLARE(corro01);
 LV_IMG_DECLARE(corro02);
 LV_IMG_DECLARE(corro03);
@@ -152,29 +174,68 @@ int top_pos = 92;
 #endif
 
 #if !SHARP_MIP_PRESET_ANIMATED
-static const lv_img_dsc_t *const art_pool[] = {&balloon, &mountain};
+static const lv_img_dsc_t *const art_pool[SHARP_MIP_ART_COUNT] = {
+#if ART_BALLOON_ENABLED
+    [SHARP_MIP_ART_BALLOON] = &balloon,
+#endif
+#if ART_MOUNTAIN_ENABLED
+    [SHARP_MIP_ART_MOUNTAIN] = &mountain,
+#endif
+    [SHARP_MIP_ART_URCHIN] = NULL,
+};
+
+#if SHARP_MIP_PRESET_RANDOM_BOOT
+#define SHARP_MIP_ART_BOOT_PRESET SHARP_MIP_ART_PRESET_RANDOM_BOOT
+#elif IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP)
+#define SHARP_MIP_ART_BOOT_PRESET SHARP_MIP_ART_URCHIN
+#elif IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN)
+#define SHARP_MIP_ART_BOOT_PRESET SHARP_MIP_ART_MOUNTAIN
+#else
+#define SHARP_MIP_ART_BOOT_PRESET SHARP_MIP_ART_BALLOON
+#endif
 #endif
 
-#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH) && !SHARP_MIP_PRESET_ANIMATED
-#define ART_MODE_COUNT (ARRAY_SIZE(art_pool) + IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM))
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+static const uint8_t art_enabled = (ART_BALLOON_ENABLED << SHARP_MIP_ART_BALLOON) |
+                                   (ART_MOUNTAIN_ENABLED << SHARP_MIP_ART_MOUNTAIN) |
+                                   (ART_URCHIN_ENABLED << SHARP_MIP_ART_URCHIN);
+
+static const char *const art_tokens[SHARP_MIP_ART_COUNT] = {
+    [SHARP_MIP_ART_BALLOON] = "balloon",
+    [SHARP_MIP_ART_MOUNTAIN] = "mountain",
+    [SHARP_MIP_ART_URCHIN] = "urchin_loop",
+};
+
+static uint8_t cycle_order[SHARP_MIP_ART_COUNT];
+static uint8_t cycle_count;
+
+static void warn_art_token(const char *token, size_t len) {
+    LOG_WRN("Skipping unknown or excluded artwork '%.*s'", (int)MIN(len, 48U), token);
+}
 
 static void sharp_mip_apply_art(struct zmk_widget_status *widget, uint8_t idx) {
-    if (idx >= ART_MODE_COUNT) {
+    if (!sharp_mip_cycle_enabled(art_enabled, idx)) {
         return;
     }
     widget->art_index = idx;
+#if ART_URCHIN_ENABLED
 #if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
-    if (idx == ARRAY_SIZE(art_pool)) {
+    lv_obj_t *art_anim = widget->art_anim;
+#else
+    // Urchin Start also creates the animation just after the status canvas.
+    lv_obj_t *art_anim = lv_obj_get_child(widget->obj, 1);
+#endif
+    if (idx == SHARP_MIP_ART_URCHIN) {
         lv_obj_add_flag(widget->art_img, LV_OBJ_FLAG_HIDDEN);
-        if (lv_obj_has_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN)) {
-            lv_obj_clear_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN);
-            lv_animimg_start(widget->art_anim);
+        if (lv_obj_has_flag(art_anim, LV_OBJ_FLAG_HIDDEN)) {
+            lv_obj_clear_flag(art_anim, LV_OBJ_FLAG_HIDDEN);
+            lv_animimg_start(art_anim);
         }
         return;
     }
-    if (!lv_obj_has_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN)) {
-        lv_anim_del(widget->art_anim, NULL);
-        lv_obj_add_flag(widget->art_anim, LV_OBJ_FLAG_HIDDEN);
+    if (!lv_obj_has_flag(art_anim, LV_OBJ_FLAG_HIDDEN)) {
+        lv_anim_del(art_anim, NULL);
+        lv_obj_add_flag(art_anim, LV_OBJ_FLAG_HIDDEN);
     }
     lv_obj_clear_flag(widget->art_img, LV_OBJ_FLAG_HIDDEN);
 #endif
@@ -205,23 +266,26 @@ static K_WORK_DEFINE(art_restore_work, sharp_mip_art_restore);
 static int sharp_mip_art_settings_set(const char *name, size_t len, settings_read_cb read_cb,
                                       void *cb_arg) {
     const char *next;
-    uint8_t idx;
+    uint8_t record[2];
     if (!name || !settings_name_steq(name, "idx", &next) || next) {
         return -ENOENT;
     }
-    if (len != sizeof(idx)) {
+    if (len != 1 && len != sizeof(record)) {
         return -EINVAL;
     }
-    int rc = read_cb(cb_arg, &idx, sizeof(idx));
+    int rc = read_cb(cb_arg, record, len);
     if (rc < 0) {
         return rc;
     }
-    if (rc != sizeof(idx) || idx >= ART_MODE_COUNT) {
+    if ((size_t)rc != len) {
         return -EINVAL;
+    }
+    if (!sharp_mip_cycle_restore_valid(record, len, SHARP_MIP_ART_BOOT_PRESET, art_enabled)) {
+        return 0;
     }
 
     k_mutex_lock(&art_settings_lock, K_FOREVER);
-    persisted_art_index = idx;
+    persisted_art_index = record[0];
     persisted_art_valid = true;
     bool ready = !sys_slist_is_empty(&widgets) && zmk_display_is_initialized();
     k_mutex_unlock(&art_settings_lock);
@@ -245,7 +309,8 @@ static void sharp_mip_art_save(struct k_work *work) {
     uint8_t idx = pending_save_art_index;
     k_mutex_unlock(&art_settings_lock);
 
-    int rc = settings_save_one("sharp_mip/art/idx", &idx, sizeof(idx));
+    const uint8_t record[] = {idx, SHARP_MIP_ART_BOOT_PRESET};
+    int rc = settings_save_one("sharp_mip/art/idx", record, sizeof(record));
     if (rc < 0) {
         LOG_WRN("Failed to save artwork index: %d", rc);
     }
@@ -271,7 +336,12 @@ static void sharp_mip_art_next_work_cb(struct k_work *work) {
     ARG_UNUSED(work);
     struct zmk_widget_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
-        sharp_mip_apply_art(widget, (widget->art_index + 1U) % ART_MODE_COUNT);
+        uint8_t next;
+        if (!sharp_mip_cycle_enabled(art_enabled, widget->art_index) ||
+            !sharp_mip_cycle_next(cycle_order, cycle_count, widget->art_index, &next)) {
+            continue;
+        }
+        sharp_mip_apply_art(widget, next);
 #if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST)
         sharp_mip_art_schedule_save(widget->art_index);
 #endif
@@ -294,13 +364,23 @@ int sharp_mip_peripheral_art_next(void) {
 #endif
 
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+    cycle_count = sharp_mip_cycle_build(CONFIG_SHARP_MIP_RUNTIME_ART_ORDER, art_tokens,
+                                       ARRAY_SIZE(cycle_order), art_enabled, cycle_order,
+                                       warn_art_token);
+    if (!cycle_count) {
+        LOG_ERR("Peripheral artwork cycle is empty");
+        return -EINVAL;
+    }
+#endif
+
     widget->obj = lv_obj_create(parent);
     lv_obj_set_size(widget->obj, 160, 68);
     lv_obj_t *top = lv_canvas_create(widget->obj);
     lv_obj_align(top, LV_ALIGN_TOP_LEFT, top_pos, 0);
     lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
 
-#if SHARP_MIP_PRESET_ANIMATED || IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
+#if ART_URCHIN_ENABLED
     lv_obj_t *art_anim = lv_animimg_create(widget->obj);
     lv_obj_align(art_anim, LV_ALIGN_TOP_LEFT, art_pos, 0);
     lv_animimg_set_src(art_anim, sharp_mip_art_frames, ARRAY_SIZE(sharp_mip_art_frames));
@@ -309,7 +389,9 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 #if SHARP_MIP_PRESET_ANIMATED
     lv_animimg_start(art_anim);
 #else
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_ANIM)
     widget->art_anim = art_anim;
+#endif
     lv_obj_add_flag(art_anim, LV_OBJ_FLAG_HIDDEN);
 #endif
 #endif
@@ -321,16 +403,21 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     widget->art_img = art_img;
 #endif
 #if SHARP_MIP_PRESET_RANDOM_BOOT
-    uint8_t boot_idx = sys_rand32_get() % ARRAY_SIZE(art_pool);
+    uint8_t boot_idx = sys_rand32_get() % 2U;
 #else
-    uint8_t boot_idx = IS_ENABLED(CONFIG_SHARP_MIP_DISPLAY_PRESET_MOUNTAIN) ? 1U : 0U;
+    uint8_t boot_idx = SHARP_MIP_ART_BOOT_PRESET;
 #endif
 #endif
 
+#if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH)
+    if (!sharp_mip_cycle_enabled(art_enabled, boot_idx)) {
+        boot_idx = cycle_order[0];
+    }
+#endif
 #if IS_ENABLED(CONFIG_SHARP_MIP_RUNTIME_ART_PERSIST)
     // Publish the widget and snapshot the boot selection together so a late load queues a restore.
     k_mutex_lock(&art_settings_lock, K_FOREVER);
-    if (persisted_art_valid && persisted_art_index < ART_MODE_COUNT) {
+    if (persisted_art_valid && sharp_mip_cycle_enabled(art_enabled, persisted_art_index)) {
         boot_idx = persisted_art_index;
     }
 #endif

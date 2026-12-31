@@ -4,6 +4,7 @@ SPDX-License-Identifier: MIT
 """
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,58 @@ from pathlib import Path
 SCRIPT = Path(__file__).with_name("sync_keebart_presets.py")
 SHARP = "sharp_mip_68x160"
 OLED = "oled_64x128"
+
+
+class RuntimeCycleCatalogTests(unittest.TestCase):
+    def test_runtime_cycle_symbols_and_stable_ids(self):
+        shield = SCRIPT.parents[1] / "boards/shields/sharp_mip"
+        catalog = json.loads((shield / "presets.json").read_text())
+        kconfig = (shield / "Kconfig.defconfig").read_text()
+        symbols = set(re.findall(r"^config (\w+)$", kconfig, re.MULTILINE))
+        self.assertIs(catalog["capability"]["runtimeCycleSubsets"], True)
+        self.assertIs(catalog["capability"]["runtimeCycleOrder"], True)
+
+        for key, symbol in {
+            "centralRuntimeSwitch": "SHARP_MIP_CENTRAL_RUNTIME_SWITCH",
+            "centralRuntimePersist": "SHARP_MIP_CENTRAL_RUNTIME_PERSIST",
+            "centralRuntimeOrder": "SHARP_MIP_CENTRAL_RUNTIME_ORDER",
+            "runtimeArtSwitch": "SHARP_MIP_RUNTIME_ART_SWITCH",
+            "runtimeArtPersist": "SHARP_MIP_RUNTIME_ART_PERSIST",
+            "runtimeArtOrder": "SHARP_MIP_RUNTIME_ART_ORDER",
+        }.items():
+            self.assertEqual(catalog["kconfig"][key], f"CONFIG_{symbol}")
+            self.assertIn(symbol, symbols)
+
+        central = {entry["id"]: entry for entry in catalog["centralStyles"]}
+        self.assertEqual(central["default"]["label"], "Keebart Mod")
+        self.assertEqual(central["default"]["kconfigSymbol"], "CONFIG_SHARP_MIP_CENTRAL_STYLE_DEFAULT")
+        artwork = {entry["id"]: entry for entry in catalog["presets"]}
+        self.assertNotIn("runtimeToken", artwork["random_boot_balloon_mountain"])
+        self.assertNotIn("runtimeToken", artwork["central_bongo_cat"])
+
+        central_tokens = ["default", "strata", "compact", "wpm_gauge", "battery_minimal", "bold_type"]
+        self.assertEqual(
+            set(central_tokens), {key for key, value in central.items() if "runtimeToken" in value}
+        )
+        for cycle_id, token in enumerate(central_tokens):
+            entry = central[token]
+            symbol = f"SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_{token.upper()}"
+            self.assertEqual(entry["runtimeCycleId"], cycle_id)
+            self.assertEqual(entry["runtimeToken"], token)
+            self.assertEqual(entry["runtimeIncludeSymbol"], f"CONFIG_{symbol}")
+            self.assertIn(symbol, symbols)
+
+        for cycle_id, (preset, token, suffix) in enumerate((
+            ("static_balloon", "balloon", "INCLUDE_BALLOON"),
+            ("static_mountain", "mountain", "INCLUDE_MOUNTAIN"),
+            ("anim_urchin_loop", "urchin_loop", "ANIM"),
+        )):
+            entry = artwork[preset]
+            symbol = f"SHARP_MIP_RUNTIME_ART_{suffix}"
+            self.assertEqual(entry["runtimeCycleId"], cycle_id)
+            self.assertEqual(entry["runtimeToken"], token)
+            self.assertEqual(entry["runtimeIncludeSymbol"], f"CONFIG_{symbol}")
+            self.assertIn(symbol, symbols)
 
 
 class PresetAuditTests(unittest.TestCase):

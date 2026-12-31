@@ -116,6 +116,8 @@ config SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
     bool "Show Sharp MIP overlay for RGB adjustments"
     depends on ZMK_RGB_UNDERGLOW
     depends on ZMK_DISPLAY && ZMK_DISPLAY_STATUS_SCREEN_CUSTOM && SHARP_MIP_WIDGET_STATUS
+    select LV_FONT_MONTSERRAT_14 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    select LV_FONT_UNSCII_8 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
     default n
 
 config SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY_TIMEOUT_MS
@@ -153,7 +155,7 @@ config SHARP_MIP_ART_DURATION_MS
 
 config SHARP_MIP_RUNTIME_ART_SWITCH
     bool "Enable opt-in &sharp_mip_art_next runtime artwork switcher"
-    depends on ZMK_DISPLAY && SHARP_MIP_WIDGET_STATUS && !SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
+    depends on ZMK_DISPLAY && SHARP_MIP_WIDGET_STATUS
     default n
 
 config SHARP_MIP_RUNTIME_ART_PERSIST
@@ -165,7 +167,23 @@ config SHARP_MIP_RUNTIME_ART_ANIM
     bool "Include animated urchin loop in &sharp_mip_art_next cycle"
     depends on SHARP_MIP_RUNTIME_ART_SWITCH
     select LV_USE_ANIMIMG if SHARP_MIP_WIDGET_STATUS && ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
+    default y if SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP
     default n
+
+config SHARP_MIP_RUNTIME_ART_INCLUDE_BALLOON
+    bool "Include Balloon in the runtime cycle"
+    depends on SHARP_MIP_RUNTIME_ART_SWITCH
+    default y
+
+config SHARP_MIP_RUNTIME_ART_INCLUDE_MOUNTAIN
+    bool "Include Mountain in the runtime cycle"
+    depends on SHARP_MIP_RUNTIME_ART_SWITCH
+    default y
+
+config SHARP_MIP_RUNTIME_ART_ORDER
+    string "Peripheral artwork cycle order (comma-separated IDs)"
+    depends on SHARP_MIP_RUNTIME_ART_SWITCH
+    default ""
 
 if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 
@@ -174,7 +192,7 @@ choice SHARP_MIP_CENTRAL_STYLE
     default SHARP_MIP_CENTRAL_STYLE_DEFAULT
 
 config SHARP_MIP_CENTRAL_STYLE_DEFAULT
-    bool "Default central status screen"
+    bool "Keebart Mod central status screen"
 
 config SHARP_MIP_CENTRAL_STYLE_STRATA
     bool "Strata pixel-crisp vertical tile stack"
@@ -199,11 +217,53 @@ endchoice
 config SHARP_MIP_CENTRAL_RUNTIME_SWITCH
     bool "Enable opt-in &sharp_mip_central_style_next runtime central style switcher"
     depends on ZMK_DISPLAY && SHARP_MIP_WIDGET_STATUS
+    default n
+
+# The configured Start style stays available independently of these flags.
+config SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_DEFAULT
+    bool "Include Keebart Mod (with optional Bongo Cat) in the runtime cycle"
+    depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH
     select LV_FONT_MONTSERRAT_18
     select LV_FONT_MONTSERRAT_14
     select LV_FONT_UNSCII_8
     select ZMK_WPM
-    default n
+    default y
+
+config SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_STRATA
+    bool "Include Strata in the runtime cycle"
+    depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    default y
+
+config SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_COMPACT
+    bool "Include Compact in the runtime cycle"
+    depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    select LV_FONT_MONTSERRAT_14
+    select LV_FONT_UNSCII_8
+    select ZMK_WPM
+    default y
+
+config SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_WPM_GAUGE
+    bool "Include WPM Gauge in the runtime cycle"
+    depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    select ZMK_WPM
+    default y
+
+config SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_BATTERY_MINIMAL
+    bool "Include Battery Minimal in the runtime cycle"
+    depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    default y
+
+config SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_BOLD_TYPE
+    bool "Include Bold Type in the runtime cycle"
+    depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    select LV_FONT_MONTSERRAT_14
+    select LV_FONT_UNSCII_8
+    default y
+
+config SHARP_MIP_CENTRAL_RUNTIME_ORDER
+    string "Central style cycle order (comma-separated IDs)"
+    depends on SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    default ""
 
 config SHARP_MIP_CENTRAL_RUNTIME_PERSIST
     bool "Persist &sharp_mip_central_style_next style selection in settings/NVS"
@@ -211,24 +271,24 @@ config SHARP_MIP_CENTRAL_RUNTIME_PERSIST
     default n
 
 config SHARP_MIP_CENTRAL_BONGO_CAT
-    bool "Show a WPM-reactive drumming cat on the Default status screen"
+    bool "Show a WPM-reactive drumming cat on Keebart Mod"
     depends on ZMK_DISPLAY && SHARP_MIP_WIDGET_STATUS && ZMK_WPM
-    depends on SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    depends on SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_DEFAULT
     default n
 
 config SHARP_MIP_BATTERY_MINIMAL_HIDE_BASE_LAYER
     bool "Hide the base layer and unnamed layers in Battery Minimal"
     default n
-    depends on SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL || SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    depends on SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL || SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_BATTERY_MINIMAL
 
 config SHARP_MIP_BOLD_TYPE_DITHER_BG
     bool "Show the procedural dither background in Bold Type"
     default y
-    depends on SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE || SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    depends on SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE || SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_BOLD_TYPE
 
 config SHARP_MIP_STRATA_BASE_LAYER_SECOND
     bool "Place base layer second in Strata tile stack"
-    depends on SHARP_MIP_CENTRAL_STYLE_STRATA || SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+    depends on SHARP_MIP_CENTRAL_STYLE_STRATA || SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_STRATA
     default n
 
 config SHARP_MIP_CENTRAL_MODIFIERS
@@ -302,8 +362,8 @@ if !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
 
 config SHARP_MIP_WIDGET_STATUS
     select LV_FONT_MONTSERRAT_18 if SHARP_MIP_CENTRAL_STYLE_DEFAULT
-    select LV_FONT_MONTSERRAT_14 if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_STYLE_COMPACT || SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
-    select LV_FONT_UNSCII_8 if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_STYLE_COMPACT || SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY
+    select LV_FONT_MONTSERRAT_14 if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_STYLE_COMPACT
+    select LV_FONT_UNSCII_8 if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_STYLE_COMPACT
     select ZMK_WPM if SHARP_MIP_CENTRAL_STYLE_DEFAULT || SHARP_MIP_CENTRAL_STYLE_COMPACT
 
 endif # !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL

@@ -132,6 +132,27 @@ include:
     cmake-args: -DCONFIG_SHARP_MIP_RUNTIME_ART_PERSIST=y -DCONFIG_SHARP_MIP_RUNTIME_ART_ANIM=y
     artifact-name: sofle_choc_pro_de_art_right
 
+  - board: sofle_choc_pro_de_art_left
+    snippet: studio-rpc-usb-uart
+    shield: sharp_mip
+    cmake-args: >-
+      -DCONFIG_ZMK_STUDIO=y
+      -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH=y
+      -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST=y
+      -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_STRATA=n
+      -DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_WPM_GAUGE=n
+      '-DCONFIG_SHARP_MIP_CENTRAL_RUNTIME_ORDER="compact,default,bold_type,battery_minimal"'
+    artifact-name: sofle_choc_pro_de_art_subset_left
+  - board: sofle_choc_pro_de_art_right
+    shield: sharp_mip
+    cmake-args: >-
+      -DCONFIG_SHARP_MIP_DISPLAY_PRESET_URCHIN_LOOP=y
+      -DCONFIG_SHARP_MIP_RUNTIME_ART_SWITCH=y
+      -DCONFIG_SHARP_MIP_RUNTIME_ART_PERSIST=y
+      -DCONFIG_SHARP_MIP_RUNTIME_ART_INCLUDE_BALLOON=n
+      '-DCONFIG_SHARP_MIP_RUNTIME_ART_ORDER="urchin_loop,mountain"'
+    artifact-name: sofle_choc_pro_de_art_subset_right
+
   - board: sofle_choc_pro_left
     snippet: studio-rpc-usb-uart
     shield: sharp_mip

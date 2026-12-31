@@ -6,6 +6,7 @@
  */
 
 #include <zephyr/sys/util.h>
+#include <lvgl.h>
 
 #define SHARP_MIP_RGB_OVERLAY_ACTIVE                                                              \
     (IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY) &&                                  \
@@ -16,8 +17,6 @@
 #endif
 
 #ifdef CONFIG_SHARP_MIP_KEEBART_PRESET
-#include <lvgl.h>
-
 void keebart_preset_init(lv_obj_t *screen);
 #else
 #if defined(CONFIG_ZMK_SPLIT) && !defined(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
@@ -50,17 +49,53 @@ static struct zmk_widget_status status_widget;
 
 typedef int (*sharp_mip_style_init_fn)(struct zmk_widget_status *widget, lv_obj_t *parent);
 
+#define STYLE_ENABLED(id)                                                                        \
+    (IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_STYLE_##id) ||                                            \
+     IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_##id))
+#define STYLE_BIT(id) (STYLE_ENABLED(id) << SHARP_MIP_CENTRAL_STYLE_ID_##id)
+
+static const uint8_t style_enabled = STYLE_BIT(DEFAULT) | STYLE_BIT(STRATA) | STYLE_BIT(COMPACT) |
+                                     STYLE_BIT(WPM_GAUGE) | STYLE_BIT(BATTERY_MINIMAL) |
+                                     STYLE_BIT(BOLD_TYPE);
+
+static const char *const style_tokens[SHARP_MIP_CENTRAL_STYLE_COUNT] = {
+    [SHARP_MIP_CENTRAL_STYLE_ID_DEFAULT] = "default",
+    [SHARP_MIP_CENTRAL_STYLE_ID_STRATA] = "strata",
+    [SHARP_MIP_CENTRAL_STYLE_ID_COMPACT] = "compact",
+    [SHARP_MIP_CENTRAL_STYLE_ID_WPM_GAUGE] = "wpm_gauge",
+    [SHARP_MIP_CENTRAL_STYLE_ID_BATTERY_MINIMAL] = "battery_minimal",
+    [SHARP_MIP_CENTRAL_STYLE_ID_BOLD_TYPE] = "bold_type",
+};
+
 static const sharp_mip_style_init_fn style_inits[SHARP_MIP_CENTRAL_STYLE_COUNT] = {
+#if STYLE_ENABLED(DEFAULT)
     [SHARP_MIP_CENTRAL_STYLE_ID_DEFAULT] = sharp_mip_style_default_init,
+#endif
+#if STYLE_ENABLED(STRATA)
     [SHARP_MIP_CENTRAL_STYLE_ID_STRATA] = sharp_mip_style_strata_init,
+#endif
+#if STYLE_ENABLED(COMPACT)
     [SHARP_MIP_CENTRAL_STYLE_ID_COMPACT] = sharp_mip_style_compact_init,
+#endif
+#if STYLE_ENABLED(WPM_GAUGE)
     [SHARP_MIP_CENTRAL_STYLE_ID_WPM_GAUGE] = sharp_mip_style_wpm_gauge_init,
+#endif
+#if STYLE_ENABLED(BATTERY_MINIMAL)
     [SHARP_MIP_CENTRAL_STYLE_ID_BATTERY_MINIMAL] = sharp_mip_style_battery_minimal_init,
+#endif
+#if STYLE_ENABLED(BOLD_TYPE)
     [SHARP_MIP_CENTRAL_STYLE_ID_BOLD_TYPE] = sharp_mip_style_bold_type_init,
+#endif
 };
 
 static lv_obj_t *style_root;
 static uint8_t active_style_index;
+static uint8_t cycle_order[SHARP_MIP_CENTRAL_STYLE_COUNT];
+static uint8_t cycle_count;
+
+static void warn_style_token(const char *token, size_t len) {
+    LOG_WRN("Skipping unknown or excluded central style '%.*s'", (int)MIN(len, 48U), token);
+}
 
 static uint8_t boot_style_index(void) {
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_STYLE_STRATA)
@@ -79,7 +114,7 @@ static uint8_t boot_style_index(void) {
 }
 
 static void sharp_mip_apply_central_style(uint8_t idx) {
-    if (!style_root || idx >= SHARP_MIP_CENTRAL_STYLE_COUNT) {
+    if (!style_root || !sharp_mip_cycle_enabled(style_enabled, idx)) {
         return;
     }
     if (status_widget.obj) {
@@ -120,23 +155,26 @@ static K_WORK_DEFINE(style_restore_work, sharp_mip_style_restore);
 static int sharp_mip_style_settings_set(const char *name, size_t len, settings_read_cb read_cb,
                                         void *cb_arg) {
     const char *next;
-    uint8_t idx;
+    uint8_t record[2];
     if (!name || !settings_name_steq(name, "idx", &next) || next) {
         return -ENOENT;
     }
-    if (len != sizeof(idx)) {
+    if (len != 1 && len != sizeof(record)) {
         return -EINVAL;
     }
-    int rc = read_cb(cb_arg, &idx, sizeof(idx));
+    int rc = read_cb(cb_arg, record, len);
     if (rc < 0) {
         return rc;
     }
-    if (rc != sizeof(idx) || idx >= SHARP_MIP_CENTRAL_STYLE_COUNT) {
+    if ((size_t)rc != len) {
         return -EINVAL;
+    }
+    if (!sharp_mip_cycle_restore_valid(record, len, boot_style_index(), style_enabled)) {
+        return 0;
     }
 
     k_mutex_lock(&style_settings_lock, K_FOREVER);
-    persisted_style_index = idx;
+    persisted_style_index = record[0];
     persisted_style_valid = true;
     bool ready = style_root != NULL && zmk_display_is_initialized();
     k_mutex_unlock(&style_settings_lock);
@@ -160,7 +198,8 @@ static void sharp_mip_style_save(struct k_work *work) {
     uint8_t idx = pending_save_style_index;
     k_mutex_unlock(&style_settings_lock);
 
-    int rc = settings_save_one("sharp_mip/style/idx", &idx, sizeof(idx));
+    const uint8_t record[] = {idx, boot_style_index()};
+    int rc = settings_save_one("sharp_mip/style/idx", record, sizeof(record));
     if (rc < 0) {
         LOG_WRN("Failed to save central style index: %d", rc);
     }
@@ -183,7 +222,11 @@ static void sharp_mip_style_schedule_save(uint8_t idx) {
 
 static void sharp_mip_central_style_next_work_cb(struct k_work *work) {
     ARG_UNUSED(work);
-    uint8_t next = (active_style_index + 1U) % SHARP_MIP_CENTRAL_STYLE_COUNT;
+    uint8_t next;
+    if (!style_root || !sharp_mip_cycle_enabled(style_enabled, active_style_index) ||
+        !sharp_mip_cycle_next(cycle_order, cycle_count, active_style_index, &next)) {
+        return;
+    }
     sharp_mip_apply_central_style(next);
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST)
     sharp_mip_style_schedule_save(active_style_index);
@@ -213,6 +256,14 @@ lv_obj_t *zmk_display_status_screen(void) {
 #ifdef CONFIG_SHARP_MIP_KEEBART_PRESET
     keebart_preset_init(screen);
 #elif SHARP_MIP_CENTRAL_SWITCH_ACTIVE
+    cycle_count = sharp_mip_cycle_build(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_ORDER, style_tokens,
+                                       ARRAY_SIZE(cycle_order), style_enabled, cycle_order,
+                                       warn_style_token);
+    if (!cycle_count) {
+        LOG_ERR("Central style cycle is empty");
+        return screen;
+    }
+
     lv_obj_t *root = lv_obj_create(screen);
     lv_obj_remove_style_all(root);
     lv_obj_set_size(root, 160, CANVAS_SIZE);
@@ -220,9 +271,12 @@ lv_obj_t *zmk_display_status_screen(void) {
     lv_obj_align(root, LV_ALIGN_TOP_LEFT, 0, 0);
 
     uint8_t boot_idx = boot_style_index();
+    if (!sharp_mip_cycle_enabled(style_enabled, boot_idx)) {
+        boot_idx = cycle_order[0];
+    }
 #if IS_ENABLED(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_PERSIST)
     k_mutex_lock(&style_settings_lock, K_FOREVER);
-    if (persisted_style_valid && persisted_style_index < SHARP_MIP_CENTRAL_STYLE_COUNT) {
+    if (persisted_style_valid && sharp_mip_cycle_enabled(style_enabled, persisted_style_index)) {
         boot_idx = persisted_style_index;
     }
     style_root = root;
@@ -232,8 +286,9 @@ lv_obj_t *zmk_display_status_screen(void) {
 #endif
     sharp_mip_apply_central_style(boot_idx);
 #elif IS_ENABLED(CONFIG_SHARP_MIP_WIDGET_STATUS)
-    zmk_widget_status_init(&status_widget, screen);
-    lv_obj_align(zmk_widget_status_obj(&status_widget), LV_ALIGN_TOP_LEFT, 0, 0);
+    if (zmk_widget_status_init(&status_widget, screen) == 0) {
+        lv_obj_align(zmk_widget_status_obj(&status_widget), LV_ALIGN_TOP_LEFT, 0, 0);
+    }
 #endif
 
 #if SHARP_MIP_RGB_OVERLAY_ACTIVE

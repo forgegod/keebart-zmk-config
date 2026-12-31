@@ -97,32 +97,27 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_SHARP_MIP_WIDGET_STATUS)
   zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_RUNTIME_ART_SWITCH src/sharp_mip_behavior.c)
 
   if(NOT CONFIG_ZMK_SPLIT OR CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
-    if(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH)
-      zephyr_library_sources(
-        src/sharp_mip_central_style_behavior.c
-        widgets/status.c
-        widgets/central_styles/strata.c
-        widgets/central_styles/compact.c
-        widgets/central_styles/wpm_gauge.c
-        widgets/central_styles/battery_minimal.c
-        widgets/central_styles/bold_type.c
-        widgets/central_styles/fonts/pixel_operator_mono.c
-        widgets/central_styles/fonts/pixel_operator_mono_bold.c
-      )
-    elseif(CONFIG_SHARP_MIP_CENTRAL_STYLE_STRATA)
+    zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_CENTRAL_RUNTIME_SWITCH
+                                 src/sharp_mip_central_style_behavior.c)
+    if(CONFIG_SHARP_MIP_CENTRAL_STYLE_DEFAULT OR CONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_DEFAULT)
+      zephyr_library_sources(widgets/status.c)
+    endif()
+    if(CONFIG_SHARP_MIP_CENTRAL_STYLE_STRATA OR CONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_STRATA)
       zephyr_library_sources(widgets/central_styles/strata.c)
-    elseif(CONFIG_SHARP_MIP_CENTRAL_STYLE_COMPACT)
+    endif()
+    if(CONFIG_SHARP_MIP_CENTRAL_STYLE_COMPACT OR CONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_COMPACT)
       zephyr_library_sources(widgets/central_styles/compact.c)
-    elseif(CONFIG_SHARP_MIP_CENTRAL_STYLE_WPM_GAUGE)
+    endif()
+    if(CONFIG_SHARP_MIP_CENTRAL_STYLE_WPM_GAUGE OR CONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_WPM_GAUGE)
       zephyr_library_sources(widgets/central_styles/wpm_gauge.c
                              widgets/central_styles/fonts/pixel_operator_mono.c)
-    elseif(CONFIG_SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL)
+    endif()
+    if(CONFIG_SHARP_MIP_CENTRAL_STYLE_BATTERY_MINIMAL OR CONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_BATTERY_MINIMAL)
       zephyr_library_sources(widgets/central_styles/battery_minimal.c
                              widgets/central_styles/fonts/pixel_operator_mono_bold.c)
-    elseif(CONFIG_SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE)
+    endif()
+    if(CONFIG_SHARP_MIP_CENTRAL_STYLE_BOLD_TYPE OR CONFIG_SHARP_MIP_CENTRAL_RUNTIME_INCLUDE_BOLD_TYPE)
       zephyr_library_sources(widgets/central_styles/bold_type.c)
-    else()
-      zephyr_library_sources(widgets/status.c)
     endif()
     zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_CENTRAL_BONGO_CAT widgets/bongo_cat_art.c)
     zephyr_library_sources_ifdef(CONFIG_SHARP_MIP_CENTRAL_MODIFIERS widgets/modifiers_status.c)
