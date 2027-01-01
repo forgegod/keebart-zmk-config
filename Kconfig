@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+
+config KEEBART_SPATIAL_RGB
+    bool "Keebart four-slot spatial underglow"
+    default n
+    depends on ZMK_RGB_UNDERGLOW
+    select REQUIRES_FULL_LIBC
+    help
+      Use the Keebart spatial effects in the four stock ZMK underglow slots.
+
+config KEEBART_RGB_SLOT_0
+    int "Spatial RGB effect for slot 0"
+    depends on KEEBART_SPATIAL_RGB
+    range 0 44
+    default 2
+
+config KEEBART_RGB_SLOT_1
+    int "Spatial RGB effect for slot 1"
+    depends on KEEBART_SPATIAL_RGB
+    range 0 44
+    default 6
+
+config KEEBART_RGB_SLOT_2
+    int "Spatial RGB effect for slot 2"
+    depends on KEEBART_SPATIAL_RGB
+    range 0 44
+    default 13
+
+config KEEBART_RGB_SLOT_3
+    int "Spatial RGB effect for slot 3"
+    depends on KEEBART_SPATIAL_RGB
+    range 0 44
+    default 14

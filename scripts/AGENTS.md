@@ -6,7 +6,7 @@ Validate CAP and CHG structure, convert display art, audit presets and exercise 
 
 ## Ownership
 
-`check-product-records.mjs`, `convert_display_art.py`, `sync_keebart_presets.py`, `test_sync_keebart_presets.py`, `test_keebart_helpers.py`, `test_keebart_blit.c`, `check_rgb_overlay.py` and `test_rgb_overlay.py`.
+`check-product-records.mjs`, `convert_display_art.py`, `sync_keebart_presets.py`, `test_sync_keebart_presets.py`, `test_keebart_helpers.py`, `test_keebart_blit.c`, `check_rgb_overlay.py`, `test_rgb_overlay.py` and `test_spatial_rgb.py`.
 
 ## Local Contracts
 
@@ -24,10 +24,11 @@ Keep runtime cycle order and settings compatibility cases in the compiled `test_
 
 Run `node scripts/check-product-records.mjs` and `node --test tests/records-evidence.test.mjs`.
 
-Run the Sharp MiP host tests from the repository root.
+Run the Sharp MiP and spatial RGB host tests from the repository root.
 
 ```sh
 python3 scripts/test_keebart_helpers.py
+python3 scripts/test_spatial_rgb.py
 python3 -m unittest discover -s scripts -p 'test_sync_keebart_presets.py' -v
 python3 -m unittest discover -s scripts -p 'test_rgb_overlay.py' -v
 shield=boards/shields/sharp_mip

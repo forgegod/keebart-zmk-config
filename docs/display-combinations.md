@@ -170,6 +170,65 @@ Press an adjustment twice, then leave the keyboard untouched. The latest
 frame should reappear after the last timeout, even on Horizon with no new
 events. The right display should keep showing its own view throughout.
 
+### Four-slot spatial RGB
+
+Enable the Keebart effect renderer by adding these settings to the shared
+board `.conf`. This example overrides slot 0 with the vertical gradient.
+
+```ini
+CONFIG_ZMK_RGB_UNDERGLOW=y
+CONFIG_KEEBART_SPATIAL_RGB=y
+CONFIG_KEEBART_RGB_SLOT_0=4
+CONFIG_KEEBART_RGB_SLOT_1=6
+CONFIG_KEEBART_RGB_SLOT_2=13
+CONFIG_KEEBART_RGB_SLOT_3=14
+```
+
+The feature defaults to off. When enabled without overrides, the four slots
+use Solid (2), Breathing (6), Cycle All (13), and Cycle X (14). Each selector
+accepts an effect ID from 0 to 44. IDs 0 and 1 render black. The Accent effect
+uses the renderer's positional accent. The
+[Sharp MiP preset catalog](../boards/shields/sharp_mip/presets.json) publishes
+the IDs, overlay labels, reactive flags, and Kconfig names under
+`capability.keebart_spatial_rgb`.
+
+Use the same selectors on both halves. `&rgb_ug RGB_EFF` and `RGB_EFR` cycle
+through the four slots using ZMK's existing split behavior. The optional
+Sharp MiP overlay displays the effect label and slot number from `1/4` through
+`4/4`. Its stock labels apply when spatial RGB is disabled.
+
+`CONFIG_ZMK_RGB_UNDERGLOW_EFF_START` sets the starting **slot index** (0–3).
+Saved color, speed, slot, and on preference in ZMK's `rgb/underglow/state`
+settings record take precedence over the start defaults. Brightness controls
+use the usual 0–100 scale and map to the configured minimum and maximum
+before rendering. Effects can dim below that range as part of the animation.
+Speed settings 1–5 span the renderer's 0–255 speed range. The idle and USB
+auto-off options temporarily blank the strip and restore output when all
+configured conditions allow it. The toggle and overlay reflect the saved on
+preference during temporary blanking.
+
+Corne, Piantor, and Sofle use full split coordinates. Five-column Corne and
+Piantor builds skip the three outer-column positions in each LED chain.
+Time-based effects use the same spatial coordinate system on both halves and
+advance on each half's local clock. Reactive effects (29 and 31–42) use
+physical presses from the originating half, including on the peripheral.
+
+The `sofle_choc_pro_de_left_spatial_rgb` and
+`sofle_choc_pro_de_right_spatial_rgb` smoke targets select effects 4 and 14
+for slots 0 and 3. The left target enables ZMK Studio, includes USB Studio
+RPC, and links the RGB overlay. Run `python3 scripts/test_spatial_rgb.py` for
+the host renderer and catalog checks.
+
+Local smoke builds with ZMK v0.3, Zephyr `dacab4875df7` and Zephyr SDK 0.16.9
+reported the following linker headroom. Spatial RGB allocates at least
+1,024 bytes to the low-priority worker stack so there is room for the SPI
+driver and floating-point interrupt frame.
+
+| Sofle Choc Pro DE spatial RGB | Free FLASH (bytes) | Free RAM (bytes) |
+| --- | ---: | ---: |
+| Left | 420,636 | 147,978 |
+| Right | 528,044 | 208,132 |
+
 ### Battery and split status
 
 - **Events** redraws on changes without a preset timer. **Balanced** requests

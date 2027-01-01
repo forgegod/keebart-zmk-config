@@ -16,6 +16,8 @@ Keep paired preset build options and flash measurement baselines in `display-com
 
 Keep the runtime cycle symbols, tokens, Start behavior, and settings migration in `display-combinations.md` aligned with the firmware and preset catalog.
 
+Keep spatial RGB slot defaults, settings behavior, and geometry coverage in `display-combinations.md` aligned with firmware and the preset catalog.
+
 ## Work Guidance
 
 Do not copy UF2 files or secrets into these docs. Keep the usage guide in `../Readme.md`.

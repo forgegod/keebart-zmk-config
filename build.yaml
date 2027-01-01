@@ -208,6 +208,22 @@ include:
       -DCONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY_TIMEOUT_MS=1500
     artifact-name: sofle_choc_pro_de_right_frog_pond_rgb_overlay
 
+  - board: sofle_choc_pro_de_left
+    snippet: studio-rpc-usb-uart
+    shield: sharp_mip
+    cmake-args: >-
+      -DCONFIG_ZMK_STUDIO=y -DCONFIG_KEEBART_SPATIAL_RGB=y
+      -DCONFIG_KEEBART_RGB_SLOT_0=4 -DCONFIG_KEEBART_RGB_SLOT_3=14
+      -DCONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY=y
+    artifact-name: sofle_choc_pro_de_left_spatial_rgb
+  - board: sofle_choc_pro_de_right
+    shield: sharp_mip
+    cmake-args: >-
+      -DCONFIG_KEEBART_SPATIAL_RGB=y
+      -DCONFIG_KEEBART_RGB_SLOT_0=4 -DCONFIG_KEEBART_RGB_SLOT_3=14
+      -DCONFIG_SHARP_MIP_CENTRAL_RGB_CONTROL_OVERLAY=y
+    artifact-name: sofle_choc_pro_de_right_spatial_rgb
+
   - board: corne_choc_pro_left
     snippet: studio-rpc-usb-uart
     shield: sharp_mip

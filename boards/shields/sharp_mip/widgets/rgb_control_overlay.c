@@ -19,6 +19,10 @@
 #include "rgb_control_overlay.h"
 #include "draw.h"
 
+#if IS_ENABLED(CONFIG_KEEBART_SPATIAL_RGB)
+#include "slots.h"
+#endif
+
 #define PORTRAIT_WIDTH CANVAS_SIZE
 #define PORTRAIT_HEIGHT 160
 #define RGB_READ_DELAY_MS 15
@@ -102,7 +106,12 @@ static void draw_value(lv_coord_t y, const char *name, int value, int max, const
 }
 
 static void draw_overlay(const struct rgb_state *state) {
+#if IS_ENABLED(CONFIG_KEEBART_SPATIAL_RGB)
+    const char *effect_label = keebart_rgb_slot_label(state->effect);
+#else
     static const char *const effects[RGB_EFFECT_COUNT] = {"SOLID", "BREATHE", "SPECTRUM", "SWIRL"};
+    const char *effect_label = effects[state->effect];
+#endif
     lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
 
     lv_draw_label_dsc_t label;
@@ -117,7 +126,7 @@ static void draw_overlay(const struct rgb_state *state) {
     lv_canvas_draw_rect(canvas, 4, 27, PORTRAIT_WIDTH - 8, 1, &fill);
 
     label.color = LVGL_FOREGROUND;
-    lv_canvas_draw_text(canvas, 0, 35, PORTRAIT_WIDTH, &label, effects[state->effect]);
+    lv_canvas_draw_text(canvas, 0, 35, PORTRAIT_WIDTH, &label, effect_label);
     char index[] = {(char)('1' + state->effect), '/', '4', '\0'};
     lv_canvas_draw_text(canvas, 0, 48, PORTRAIT_WIDTH, &label, index);
     lv_canvas_draw_rect(canvas, 4, 61, PORTRAIT_WIDTH - 8, 1, &fill);

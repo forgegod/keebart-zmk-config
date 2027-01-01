@@ -917,3 +917,17 @@ The MIT license applies to all non-font and non-icon files.
 ```
 
 </details>
+
+## Spatial RGB source
+
+The renderer, coordinate tables, and compact LED indexing in `src/rgb/` are
+adapted from the Keebart Studio branch at
+`cd98db39164f61fb94646432bb9293331dce58db`. The source files are
+`studio/render.c`, `studio/render.h`, `studio/coordinates*.h`, and the
+`ksh_led()` function in `studio/physical/physical.c`. Copyright (c) 2026
+Keebart. The source is licensed under the [MIT License](LICENSE).
+
+The ZMK API adapter in `src/rgb/spatial_underglow.c` uses the settings layout
+and API from `app/src/rgb_underglow.c` in
+[ZMK v0.3](https://github.com/zmkfirmware/zmk/blob/v0.3/app/src/rgb_underglow.c).
+Copyright (c) 2020 The ZMK Contributors, MIT License.
